@@ -4,6 +4,8 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { connectDB } from './config/db.js';
+import authRoutes from './routes/auth.routes.js';
+import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 
 // Import des modèles pour garantir l'enregistrement des index Mongoose
 import './models/User.js';
@@ -40,6 +42,13 @@ app.get('/api/health', (req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+// Routes API
+app.use('/api/auth', authRoutes);
+
+// Gestion des routes introuvables et erreurs centralisées
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 // Démarrage du serveur et connexion MongoDB
 if (process.env.NODE_ENV !== 'test') {
