@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
+export const MATRICULE_STUDENT_REGEX = /^[RCMT]-\d{4}-\d{4}$/;
+
 const userSchema = new mongoose.Schema(
   {
     matricule: {
@@ -10,6 +12,16 @@ const userSchema = new mongoose.Schema(
       trim: true,
       uppercase: true,
       index: true, // Index unique visible dans Compass
+      validate: {
+        validator: function (val) {
+          if (this.role === 'student') {
+            return MATRICULE_STUDENT_REGEX.test(val);
+          }
+          return /^[A-Z0-9-]+$/.test(val);
+        },
+        message:
+          'Format de matricule étudiant invalide (attendu : R/C/M/T-AAAA-NNNN, ex: R-2026-0001).',
+      },
     },
     nom: {
       type: String,
@@ -24,11 +36,19 @@ const userSchema = new mongoose.Schema(
     filiere: {
       type: String,
       trim: true,
+      uppercase: true,
       default: '',
     },
     classe: {
       type: String,
       trim: true,
+      uppercase: true,
+      default: '',
+    },
+    groupe: {
+      type: String,
+      trim: true,
+      uppercase: true,
       default: '',
     },
     passwordHash: {

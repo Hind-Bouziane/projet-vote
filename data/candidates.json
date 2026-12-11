@@ -1,0 +1,30 @@
+[
+  {
+    "_id": { "$oid": "674200000000000000000001" },
+    "electionId": { "$oid": "674100000000000000000001" },
+    "nom": "Liste EMSI Innovation",
+    "photo": "",
+    "programme": "Hackathons mensuels, clubs robotique & IA, amélioration des espaces de coworking."
+  },
+  {
+    "_id": { "$oid": "674200000000000000000002" },
+    "electionId": { "$oid": "674100000000000000000001" },
+    "nom": "Liste Campus Uni",
+    "photo": "",
+    "programme": "Tournois sportifs inter-campus, journées d'intégration et partenariats stages."
+  },
+  {
+    "_id": { "$oid": "674200000000000000000003" },
+    "electionId": { "$oid": "674100000000000000000002" },
+    "nom": "Youssef Alami",
+    "photo": "",
+    "programme": "Séances de révision collaboratives et ateliers Git/Docker."
+  },
+  {
+    "_id": { "$oid": "674200000000000000000004" },
+    "electionId": { "$oid": "674100000000000002" },
+    "nom": "Salma Bennani",
+    "photo": "",
+    "programme": "Coordination directe avec les enseignants et suivi des PFE."
+  }
+]

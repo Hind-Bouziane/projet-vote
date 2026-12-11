@@ -23,11 +23,15 @@ export const userJsonSchema = {
       },
       filiere: {
         bsonType: 'string',
-        description: 'Filière EMSI (ex: IIR, IFA, GC...)'
+        description: 'Filière EMSI (ex: AP, GC, IFAA, IIR, IAII, GESI, GI, GF)'
       },
       classe: {
         bsonType: 'string',
-        description: 'Classe ou niveau (ex: 4IIR-G1, 5IIR-G2...)'
+        description: 'Classe / option EMSI (ex: 1AP, 4IIR-DDSI, 5GF-ICF...)'
+      },
+      groupe: {
+        bsonType: 'string',
+        description: 'Groupe de l\'étudiant (ex: G1, G2...)'
       },
       passwordHash: {
         bsonType: 'string',

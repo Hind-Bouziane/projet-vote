@@ -1,0 +1,30 @@
+[
+  {
+    "_id": { "$oid": "674100000000000000000001" },
+    "titre": "Élection du Bureau des Étudiants (BDE) 2026",
+    "description": "Scrutin général pour élire le nouveau bureau des étudiants de l'EMSI.",
+    "dateDebut": { "$date": "2026-12-01T08:00:00.000Z" },
+    "dateFin": { "$date": "2026-12-20T18:00:00.000Z" },
+    "statut": "ouvert",
+    "eligibilite": {
+      "type": "tous",
+      "valeur": ""
+    },
+    "resultsPublished": false,
+    "createdAt": { "$date": "2026-11-25T09:00:00.000Z" }
+  },
+  {
+    "_id": { "$oid": "674100000000000000000002" },
+    "titre": "Délégué de Filière IIR",
+    "description": "Élection du représentant des étudiants de la filière Ingénierie Informatique et Réseaux.",
+    "dateDebut": { "$date": "2026-11-01T08:00:00.000Z" },
+    "dateFin": { "$date": "2026-11-15T18:00:00.000Z" },
+    "statut": "clos",
+    "eligibilite": {
+      "type": "filiere",
+      "valeur": "IIR"
+    },
+    "resultsPublished": true,
+    "createdAt": { "$date": "2026-10-28T09:00:00.000Z" }
+  }
+]

@@ -26,15 +26,12 @@ const electionSchema = new mongoose.Schema(
       index: true, // Index simple pour filtrer rapidement dans Compass
     },
     eligibilite: {
-      type: {
-        type: String,
-        enum: ['tous', 'filiere', 'classe'],
-        default: 'tous',
-      },
-      valeur: {
-        type: String,
-        default: '',
-      },
+      campus: { type: String, default: '' },
+      filiere: { type: String, default: '' },
+      classe: { type: String, default: '' },
+      groupe: { type: String, default: '' },
+      type: { type: String },
+      valeur: { type: String },
     },
     resultsPublished: {
       type: Boolean,
