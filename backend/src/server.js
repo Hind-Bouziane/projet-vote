@@ -5,6 +5,11 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { connectDB } from './config/db.js';
 import authRoutes from './routes/auth.routes.js';
+import adminUserRoutes from './routes/adminUser.routes.js';
+import adminElectionRoutes from './routes/adminElection.routes.js';
+import adminEvaluationRoutes from './routes/adminEvaluation.routes.js';
+import electionRoutes from './routes/election.routes.js';
+import evaluationRoutes from './routes/evaluation.routes.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 
 // Import des modèles pour garantir l'enregistrement des index Mongoose
@@ -14,6 +19,9 @@ import './models/Candidate.js';
 import './models/Voter.js';
 import './models/Vote.js';
 import './models/AuditLog.js';
+import './models/Evaluation.js';
+import './models/EvaluationVoter.js';
+import './models/EvaluationResponse.js';
 
 dotenv.config();
 
@@ -45,6 +53,11 @@ app.get('/api/health', (req, res) => {
 
 // Routes API
 app.use('/api/auth', authRoutes);
+app.use('/api/admin/users', adminUserRoutes);
+app.use('/api/admin/elections', adminElectionRoutes);
+app.use('/api/admin/evaluations', adminEvaluationRoutes);
+app.use('/api/elections', electionRoutes);
+app.use('/api/evaluations', evaluationRoutes);
 
 // Gestion des routes introuvables et erreurs centralisées
 app.use(notFoundHandler);
