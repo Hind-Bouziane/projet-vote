@@ -14,12 +14,6 @@ enum StatutScrutin {
   clos
 }
 
-enum TypeEligibilite {
-  tous
-  filiere
-  classe
-}
-
 class User <<Collection MongoDB: users>> {
   + _id : ObjectId
   + matricule : String {unique, index}
@@ -27,12 +21,11 @@ class User <<Collection MongoDB: users>> {
   + prenom : String
   + filiere : String
   + classe : String
+  + groupe : String
   + passwordHash : String
   + role : RoleUtilisateur
   + mustChangePassword : Boolean
   + createdAt : Date
-  --
-  + verifierMotDePasse(mdp) : Boolean
 }
 
 class Election <<Collection MongoDB: elections>> {
@@ -43,7 +36,6 @@ class Election <<Collection MongoDB: elections>> {
   + dateFin : Date
   + statut : StatutScrutin {index}
   + eligibilite : Object
-  + resultsPublished : Boolean
   + createdAt : Date
 }
 
@@ -61,8 +53,7 @@ class Voter <<Collection MongoDB: voters>> {
   + userId : ObjectId {ref: User}
   + createdAt : Date
   --
-  .. Index composé unique ..
-  {index: electionId + userId}
+  Index unique (electionId + userId)
 }
 
 class Vote <<Collection MongoDB: votes>> {
@@ -71,11 +62,40 @@ class Vote <<Collection MongoDB: votes>> {
   + candidateId : ObjectId {ref: Candidate}
   + createdAt : Date
   --
-  .. Sécurité & Anonymat ..
-  [AUCUNE RÉFÉRENCE À USER_ID]
+  Urne anonyme (SANS userId)
 }
 
-class AuditLog <<Collection MongoDB: auditLogs>> {
+class Evaluation <<Collection MongoDB: evaluations>> {
+  + _id : ObjectId
+  + titre : String
+  + professeur : String
+  + matiere : String
+  + statut : StatutScrutin {index}
+  + eligibilite : Object
+  + criteres : String[]
+  + createdAt : Date
+}
+
+class EvaluationVoter <<Collection MongoDB: evaluationvoters>> {
+  + _id : ObjectId
+  + evaluationId : ObjectId {ref: Evaluation}
+  + userId : ObjectId {ref: User}
+  + createdAt : Date
+  --
+  Index unique (evaluationId + userId)
+}
+
+class EvaluationResponse <<Collection MongoDB: evaluationresponses>> {
+  + _id : ObjectId
+  + evaluationId : ObjectId {ref: Evaluation}
+  + notes : Array<{critere, note: 1..5}>
+  + commentaire : String
+  + createdAt : Date
+  --
+  Réponse anonyme (SANS userId)
+}
+
+class AuditLog <<Collection MongoDB: auditlogs>> {
   + _id : ObjectId
   + action : String
   + auteur : ObjectId {ref: User}
@@ -83,26 +103,16 @@ class AuditLog <<Collection MongoDB: auditLogs>> {
   + createdAt : Date
 }
 
-' Relations entre collections
 Election "1" *-- "0..*" Candidate : contient >
-Election "1" o-- "0..*" Voter : enregistre l'émargement >
-User "1" o-- "0..*" Voter : a émargé pour >
+Election "1" o-- "0..*" Voter : enregistre >
+User "1" o-- "0..*" Voter : émarge >
+Election "1" o-- "0..*" Vote : recueille >
+Candidate "1" o-- "0..*" Vote : reçoit >
 
-Election "1" o-- "0..*" Vote : recueille les bulletins >
-Candidate "1" o-- "0..*" Vote : reçoit les suffrages >
+Evaluation "1" o-- "0..*" EvaluationVoter : enregistre >
+User "1" o-- "0..*" EvaluationVoter : participe >
+Evaluation "1" o-- "0..*" EvaluationResponse : recueille >
 
-User "1" o-- "0..*" AuditLog : est l'auteur de >
-
-note bottom of Voter
-  <b>Rôle clé NoSQL : Émargement</b>
-  L'index composé unique (electionId + userId)
-  garantit l'impossibilité physique du double vote.
-end note
-
-note bottom of Vote
-  <b>Rôle clé NoSQL : Urne Anonyme</b>
-  Ne contient JAMAIS l'identifiant du votant.
-  Garantit le secret absolu du scrutin.
-end note
+User "1" o-- "0..*" AuditLog : génère >
 
 @enduml

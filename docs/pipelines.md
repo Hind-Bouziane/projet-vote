@@ -118,3 +118,87 @@ Ce pipeline croise la collection `elections` avec la feuille d'émargement `vote
   }
 ]
 ```
+
+---
+
+## 3. Moyenne pédagogique sur 5 par critère (Évaluations des professeurs)
+
+**Collection cible dans Compass :** `evaluationresponses`
+
+Calcule la note moyenne sur 5 pour chaque critère d'évaluation d'un module/professeur. (Supprimez l'étape `$match` pour agréger toutes les évaluations.)
+
+```json
+[
+  {
+    "$unwind": "$notes"
+  },
+  {
+    "$group": {
+      "_id": {
+        "evaluationId": "$evaluationId",
+        "critere": "$notes.critere"
+      },
+      "moyenneSur5": { "$avg": "$notes.note" },
+      "nombreReponses": { "$sum": 1 }
+    }
+  },
+  {
+    "$lookup": {
+      "from": "evaluations",
+      "localField": "_id.evaluationId",
+      "foreignField": "_id",
+      "as": "evaluation"
+    }
+  },
+  {
+    "$unwind": "$evaluation"
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "professeur": "$evaluation.professeur",
+      "matiere": "$evaluation.matiere",
+      "critere": "$_id.critere",
+      "moyenneSur5": { "$round": ["$moyenneSur5", 2] },
+      "nombreReponses": 1
+    }
+  },
+  {
+    "$sort": { "professeur": 1, "critere": 1 }
+  }
+]
+```
+
+---
+
+## 4. Répartition des étudiants par Campus et par Filière
+
+**Collection cible dans Compass :** `users`
+
+Extrait le code campus (`R`, `C`, `M`, `T`) depuis le préfixe du `matricule` et regroupe les étudiants par campus et filière.
+
+```json
+[
+  {
+    "$match": { "role": "student" }
+  },
+  {
+    "$project": {
+      "campus": { "$arrayElemAt": [{ "$split": ["$matricule", "-"] }, 0] },
+      "filiere": 1
+    }
+  },
+  {
+    "$group": {
+      "_id": {
+        "campus": "$campus",
+        "filiere": "$filiere"
+      },
+      "totalEtudiants": { "$sum": 1 }
+    }
+  },
+  {
+    "$sort": { "_id.campus": 1, "totalEtudiants": -1 }
+  }
+]
+```

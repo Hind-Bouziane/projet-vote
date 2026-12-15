@@ -1,0 +1,39 @@
+\chapter{Introduction Générale et Contexte du Projet}
+
+\section{Contexte et Problématique}
+Au sein d'un établissement d'enseignement supérieur multi-campus tel que l'\textbf{École Marocaine des Sciences de l'Ingénieur (EMSI)} (implantée à Rabat, Casablanca, Marrakech et Tanger), l'organisation d'élections étudiantes (Bureau des Étudiants, délégués de filière ou de classe) ainsi que l'évaluation pédagogique des enseignements nécessitent une logistique fiable, rapide et confidentielle.
+
+Les méthodes traditionnelles sur papier présentent plusieurs limites : coût logistique, dépouillement manuel sujet aux erreurs, impossibilité de cibler finement des promotions réparties sur plusieurs campus, et taux de participation limité.
+
+La problématique centrale de ce projet est la suivante : \textit{comment concevoir une plateforme numérique de vote et d'évaluation académique garantissant à la fois l'unicité de la participation, l'anonymat absolu des suffrages et des performances élevées grâce à une base de données NoSQL orientée documents ?}
+
+\section{Objectifs du Projet}
+Le système développé vise à répondre aux objectifs suivants :
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Accès fermé et maîtrisé} : aucune inscription publique ; les comptes sont créés par l'administration ou importés en masse via fichier CSV.
+  \item \textbf{Authentification sécurisée} : connexion unique par matricule académique (\texttt{[R|C|M|T]-AAAA-NNNN}) et mot de passe haché, avec changement obligatoire à la première connexion.
+  \item \textbf{Secret absolu du vote et des évaluations} : découplage physique dans MongoDB entre l'identité du participant et le bulletin enregistré.
+  \item \textbf{Ciblage académique combinable} : possibilité de restreindre un scrutin ou une évaluation par campus, filière, classe et groupe.
+  \item \textbf{Exploitation directe via MongoDB Compass} : validation native \texttt{\$jsonSchema}, indexation rigoureuse et pipelines d'agrégation prêts à l'emploi.
+\end{itemize}
+
+\section{Choix de la Stack Technique}
+Pour répondre à ces exigences, nous avons retenu l'architecture \textbf{MERN} complétée par des outils modernes de sécurité et de validation :
+
+\begin{table}[H]
+  \centering
+  \caption{Technologies et outils retenus pour le projet}
+  \label{tab:stack}
+  \begin{tabularx}{\textwidth}{>{\bfseries}l l X}
+    \toprule
+    Couche & Technologie & Rôle dans le projet \\
+    \midrule
+    Base de données & MongoDB & Stockage NoSQL orienté documents BSON, index uniques et agrégations. \\
+    Exploration SGBD & MongoDB Compass & Visualisation des collections, schémas \texttt{\$jsonSchema}, index et pipelines. \\
+    ODM & Mongoose 8 & Modélisation des schémas, validation applicative et requêtes Node.js. \\
+    Back-end & Node.js + Express & API REST sécurisée (JWT \textit{httpOnly}, Zod, Helmet, CORS, Rate Limit). \\
+    Front-end & React 19 + Vite & Interface réactive type ENT EMSI stylisée avec Tailwind CSS. \\
+    Tests & Jest + Supertest & Tests d'intégration automatisés (authentification, RBAC, vote unique). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

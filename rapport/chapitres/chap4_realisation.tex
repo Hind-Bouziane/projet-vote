@@ -1,0 +1,40 @@
+\chapter{Réalisation Technique (Back-end et Front-end)}
+
+\section{Architecture Back-end (Node.js / Express)}
+Le serveur Express (\texttt{backend/src/server.js}) suit une architecture modulaire en couches : \textbf{Routes $\rightarrow$ Middlewares $\rightarrow$ Contrôleurs $\rightarrow$ Modèles Mongoose}.
+
+\subsection{Sécurité et Middlewares}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Authentification JWT par cookie \texttt{httpOnly}} : le jeton n'est jamais exposé au JavaScript client (\texttt{localStorage}), protégeant l'application contre les failles XSS.
+  \item \textbf{Hachage \texttt{bcryptjs}} : les mots de passe sont hachés avec un sel de coût 10 ; la méthode \texttt{toJSON} du modèle \texttt{User} supprime systématiquement \texttt{passwordHash} des réponses API.
+  \item \textbf{Protection anti-brute-force} : \texttt{express-rate-limit} limite la route \texttt{POST /api/auth/login} à 5 tentatives par fenêtre de 15 minutes (code HTTP \texttt{429}).
+  \item \textbf{Validation stricte des entrées} : chaque payload entrant est validé par des schémas \textbf{Zod} avant d'atteindre les contrôleurs.
+  \item \textbf{En-têtes HTTP} : sécurisés par \texttt{helmet} et \texttt{cors} configuré avec \texttt{credentials: true}.
+\end{itemize}
+
+\subsection{Fonctionnalités Avancées Implémentées}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Import CSV en masse et export des mots de passe} : \texttt{POST /api/admin/users/import} détecte automatiquement le séparateur (\texttt{,} ou \texttt{;}), normalise les en-têtes accentués (\texttt{prénom}, \texttt{filière}), ignore les doublons via l'index unique \texttt{matricule} et génère un rapport complet téléchargeable en CSV.
+  \item \textbf{Ciblage d'éligibilité combinable} : un utilitaire dédié (\texttt{eligibilite.js}) permet de combiner librement \texttt{campus}, \texttt{filiere}, \texttt{classe} et \texttt{groupe} sur les scrutins et les évaluations.
+  \item \textbf{Programmation temporelle} : prise en charge de \texttt{dateDebut} et \texttt{dateFin} avec masquage automatique des scrutins clos ou expirés côté étudiant.
+\end{itemize}
+
+\section{Architecture Front-end (React / Vite / Tailwind CSS)}
+L'interface utilisateur adopte une charte graphique sobre et institutionnelle de type \textbf{ENT EMSI} :
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Page de connexion} : fond de bibliothèque universitaire légèrement flouté, carte centrée avec le logo officiel EMSI et formulaire épuré.
+  \item \textbf{Gardes de navigation (\texttt{ProtectedRoute})} : redirection automatique vers \texttt{/change-password} tant que \texttt{mustChangePassword} est à \texttt{true}, et cloisonnement strict entre \texttt{/student} et \texttt{/admin}.
+  \item \textbf{Espace Étudiant} : onglets \textit{Scrutins en cours} (avec modale de confirmation de vote), \textit{Évaluations pédagogiques} (échelles de 1 à 5 + commentaire anonyme) et \textit{Mon Profil} (fiche académique + changement de mot de passe).
+  \item \textbf{Espace Administration} :
+  \begin{itemize}
+    \item \textit{Tableau de bord} : indicateurs clés, répartition par campus et filière (agrégation MongoDB), activité récente.
+    \item \textit{Scrutins \& Candidats} : création, ouverture/clôture, dépouillement temps réel et export PV en CSV.
+    \item \textit{Évaluations pédagogiques} : création avec critères personnalisables, moyennes sur 5 et export bilan CSV.
+    \item \textit{Étudiants \& Import CSV} : ajout manuel avec matricule auto-généré, filtres multi-critères (école, année, filière, classe, groupe, rôle) et réinitialisation de mot de passe.
+    \item \textit{Actions destructives sécurisées} : toute suppression exige la saisie explicite du mot \texttt{SUPPRIMER} (\texttt{ConfirmDeleteModal}).
+  \end{itemize}
+\end{itemize}
+
+\insererFigure{login_page.png}{Page d'authentification de la plateforme EMSI}{fig:login}
+\insererFigure{admin_dashboard.png}{Tableau de bord administrateur avec répartition par campus et filière}{fig:admindash}
+\insererFigure{student_vote.png}{Interface étudiante de vote et d'évaluation pédagogique}{fig:studentvote}

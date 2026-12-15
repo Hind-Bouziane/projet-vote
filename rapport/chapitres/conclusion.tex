@@ -1,0 +1,14 @@
+\chapter*{Conclusion Générale et Perspectives}
+\addcontentsline{toc}{chapter}{Conclusion Générale et Perspectives}
+
+Ce projet nous a permis de concevoir et de déployer une application complète de vote en ligne et d'évaluation pédagogique adaptée au contexte multi-campus de l'\textbf{EMSI}.
+
+Sur le plan pédagogique et technique, le travail réalisé démontre qu'une base de données \textbf{NoSQL MongoDB} en mode \textit{standalone} permet de répondre à des contraintes critiques d'intégrité et de confidentialité. L'utilisation combinée d'\textbf{index uniques composés}, de \textbf{validation native \texttt{\$jsonSchema}}, d'un \textbf{découplage strict entre émargement et bulletin anonyme}, et de \textbf{pipelines d'agrégation} assure à la fois la fiabilité des scrutins et la rapidité d'analyse.
+
+\section*{Perspectives d'évolution}
+Plusieurs pistes d'amélioration peuvent être envisagées pour une mise en production à grande échelle :
+\begin{itemize}[leftmargin=*]
+  \item Déploiement de MongoDB en \textbf{Replica Set} (cluster à 3 nœuds) pour bénéficier de la haute disponibilité et des transactions multi-documents natives.
+  \item Envoi automatique de notifications par e-mail institutionnel lors de l'ouverture d'un scrutin ou d'une campagne d'évaluation.
+  \item Signature cryptographique des procès-verbaux exportés pour garantir leur authenticité administrative.
+\end{itemize}

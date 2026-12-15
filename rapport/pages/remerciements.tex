@@ -1,0 +1,18 @@
+\chapter*{Remerciements}
+\addcontentsline{toc}{chapter}{Remerciements}
+
+Nous tenons à exprimer notre profonde gratitude à notre professeur encadrant du module \textbf{Bases de Données NoSQL} à l'\textbf{École Marocaine des Sciences de l'Ingénieur (EMSI)} pour ses orientations, ses conseils méthodologiques et son suivi tout au long de ce projet.
+
+Nos remerciements s'adressent également à l'ensemble du corps professoral et administratif de l'EMSI pour la qualité de la formation dispensée, ainsi qu'à toutes les personnes ayant contribué de près ou de loin à l'aboutissement de ce travail.
+
+\vspace{1.5cm}
+
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+
+Ce rapport présente la conception et la réalisation d'une plateforme web de \textbf{vote électronique} et d'\textbf{évaluation pédagogique} réservée aux étudiants et à l'administration de l'EMSI. Développée selon l'architecture \textbf{MERN} (\textit{MongoDB, Express.js, React, Node.js}), l'application répond aux exigences d'un système électoral académique fermé : authentification stricte par matricule campus (\texttt{[R|C|M|T]-AAAA-NNNN}), changement obligatoire du mot de passe initial, import massif par fichier CSV, et ciblage combinable par campus, filière, classe et groupe.
+
+Sur le plan \textbf{NoSQL}, le projet met en œuvre une modélisation orientée documents exploitant \textbf{MongoDB} en mode \textit{standalone} et \textbf{MongoDB Compass}. L'anonymat absolu du vote est garanti par la séparation stricte entre la feuille d'émargement (\texttt{voters}) et l'urne électronique (\texttt{votes}), couplée à un index composé unique et un mécanisme de compensation applicative. Des règles natives \texttt{\$jsonSchema} et des pipelines d'agrégation complètent le dispositif pour assurer l'intégrité et le dépouillement en temps réel.
+
+\vspace{0.5cm}
+\noindent\textbf{Mots-clés :} NoSQL, MongoDB, MongoDB Compass, Mongoose, Vote électronique, Anonymat, \$jsonSchema, Agrégation, React, Node.js.
