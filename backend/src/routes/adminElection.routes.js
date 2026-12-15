@@ -17,6 +17,7 @@ import {
   deleteCandidate,
   getElectionResults,
   listAuditLogs,
+  getOverviewStats,
 } from '../controllers/adminElection.controller.js';
 
 const router = Router();
@@ -24,6 +25,7 @@ const router = Router();
 router.use(protect, authorizeRoles('admin'));
 
 router.get('/', listAllElections);
+router.get('/stats/overview', getOverviewStats);
 router.get('/audit-logs/recent', listAuditLogs);
 router.post('/', validateBody(createElectionSchema), createElection);
 router.patch('/:id', validateBody(updateElectionSchema), updateElection);

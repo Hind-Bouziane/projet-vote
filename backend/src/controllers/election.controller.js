@@ -12,7 +12,15 @@ import { estEligible } from '../utils/eligibilite.js';
  */
 export async function listStudentElections(req, res, next) {
   try {
-    const elections = await Election.find({ statut: { $in: ['ouvert', 'clos'] } })
+    const maintenant = new Date();
+    const elections = await Election.find({
+      statut: 'ouvert',
+      $or: [
+        { dateFin: { $exists: false } },
+        { dateFin: null },
+        { dateFin: { $gt: maintenant } },
+      ],
+    })
       .sort({ createdAt: -1 })
       .lean();
 
@@ -43,10 +51,16 @@ export async function listStudentElections(req, res, next) {
 export async function getElectionDetails(req, res, next) {
   try {
     const election = await Election.findById(req.params.id).lean();
-    if (!election || election.statut === 'brouillon') {
+    const termine =
+      election?.dateFin && new Date() > new Date(election.dateFin);
+
+    if (
+      !election ||
+      (req.user.role !== 'admin' && (election.statut !== 'ouvert' || termine))
+    ) {
       return res.status(404).json({
         success: false,
-        message: 'Scrutin introuvable.',
+        message: 'Scrutin introuvable ou clôturé.',
       });
     }
 

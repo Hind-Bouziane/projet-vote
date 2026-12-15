@@ -5,6 +5,8 @@ import Voter from '../models/Voter.js';
 import Vote from '../models/Vote.js';
 import User from '../models/User.js';
 import AuditLog from '../models/AuditLog.js';
+import Evaluation from '../models/Evaluation.js';
+import EvaluationVoter from '../models/EvaluationVoter.js';
 import { buildEligibleUsersFilter } from '../utils/eligibilite.js';
 
 /**
@@ -285,6 +287,70 @@ export async function listAuditLogs(req, res, next) {
       .lean();
 
     res.status(200).json({ success: true, logs });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * GET /api/admin/elections/stats/overview
+ * Agrégations MongoDB pour le Tableau de bord Admin :
+ * - Répartition des étudiants par campus (préfixe matricule) et par filière
+ * - Taux d'activation des comptes (mustChangePassword: false)
+ * - Statistiques scrutins & évaluations pédagogiques
+ */
+export async function getOverviewStats(req, res, next) {
+  try {
+    const [
+      totalEtudiants,
+      etudiantsActives,
+      parCampus,
+      parFiliere,
+      totalEvals,
+      evalsOuvertes,
+      totalEvalReponses,
+      recentLogs,
+    ] = await Promise.all([
+      User.countDocuments({ role: 'student' }),
+      User.countDocuments({ role: 'student', mustChangePassword: false }),
+      User.aggregate([
+        { $match: { role: 'student' } },
+        {
+          $project: {
+            campus: { $arrayElemAt: [{ $split: ['$matricule', '-'] }, 0] },
+          },
+        },
+        { $group: { _id: '$campus', total: { $sum: 1 } } },
+        { $sort: { total: -1 } },
+      ]),
+      User.aggregate([
+        { $match: { role: 'student', filiere: { $ne: '' } } },
+        { $group: { _id: '$filiere', total: { $sum: 1 } } },
+        { $sort: { total: -1 } },
+      ]),
+      Evaluation.countDocuments(),
+      Evaluation.countDocuments({ statut: 'ouvert' }),
+      EvaluationVoter.countDocuments(),
+      AuditLog.find()
+        .populate('auteur', 'matricule nom prenom')
+        .sort({ createdAt: -1 })
+        .limit(6)
+        .lean(),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      stats: {
+        totalEtudiants,
+        etudiantsActives,
+        parCampus,
+        parFiliere,
+        totalEvals,
+        evalsOuvertes,
+        totalEvalReponses,
+        recentLogs,
+      },
+    });
   } catch (error) {
     next(error);
   }
