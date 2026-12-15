@@ -72,6 +72,7 @@ export default function AdminDashboard() {
   const [studentError, setStudentError] = useState('');
 
   const [auditLogs, setAuditLogs] = useState([]);
+  const [overviewStats, setOverviewStats] = useState(null);
   const [deleteModal, setDeleteModal] = useState({
     isOpen: false,
     title: '',
@@ -218,12 +219,23 @@ export default function AdminDashboard() {
     }
   };
 
+  const chargerOverviewStats = async () => {
+    try {
+      const { data } = await apiClient.get('/admin/elections/stats/overview');
+      setOverviewStats(data.stats || null);
+    } catch {
+      setOverviewStats(null);
+    }
+  };
+
   useEffect(() => {
     chargerElections();
     chargerUtilisateurs();
+    chargerOverviewStats();
   }, []);
 
   useEffect(() => {
+    if (activeTab === 'overview') chargerOverviewStats();
     if (activeTab === 'users') chargerUtilisateurs();
     if (activeTab === 'audit') chargerAuditLogs();
     if (activeTab === 'evaluations') chargerEvaluations();
@@ -358,6 +370,34 @@ export default function AdminDashboard() {
     URL.revokeObjectURL(url);
   };
 
+  const exportElectionResultsCsv = () => {
+    if (!resultsData) return;
+    const rows = [
+      'Scrutin,Candidat,Voix,Pourcentage',
+      ...resultsData.resultats.map(
+        (r) =>
+          `"${resultsData.election.titre.replace(/"/g, '""')}","${r.nom.replace(/"/g, '""')}",${r.voix},${r.pourcentage}%`
+      ),
+      '',
+      `Participation,${resultsData.participation.nbVotants}/${resultsData.participation.totalEligibles},${resultsData.participation.tauxParticipation}%`,
+    ];
+    triggerCsvDownload(`pv_resultats_${resultsData.election._id}.csv`, rows.join('\n'));
+  };
+
+  const exportEvaluationResultsCsv = () => {
+    if (!evalResults) return;
+    const rows = [
+      'Professeur,Matiere,Critere,MoyenneSur5,NombreNotes',
+      ...evalResults.criteres.map(
+        (c) =>
+          `"${evalResults.evaluation.professeur.replace(/"/g, '""')}","${evalResults.evaluation.matiere.replace(/"/g, '""')}","${c.critere.replace(/"/g, '""')}",${c.moyenne},${c.totalNotes}`
+      ),
+      '',
+      `Moyenne generale,${evalResults.moyenneGenerale}/5,${evalResults.nbReponses} reponses`,
+    ];
+    triggerCsvDownload(`bilan_evaluation_${evalResults.evaluation._id}.csv`, rows.join('\n'));
+  };
+
   const downloadCsvTemplate = () => {
     const content = [
       'matricule,nom,prénom,filière,classe,groupe',
@@ -489,93 +529,226 @@ export default function AdminDashboard() {
       {/* TABLEAU DE BORD */}
       {activeTab === 'overview' && (
         <div className="space-y-5">
-          {/* Barre d'indicateurs dense */}
+          {/* Barre d'indicateurs clés */}
           <div className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
             <div className="p-4">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Scrutins créés
+                Scrutins
               </p>
               <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
-                {elections.length}
+                {nbScrutinsOuverts}{' '}
+                <span className="text-xs font-normal text-slate-400">
+                  ouverts / {elections.length}
+                </span>
               </p>
             </div>
             <div className="p-4">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Scrutins ouverts
+                Évaluations pédagogiques
               </p>
               <p className="text-2xl font-bold text-[#118348] mt-1 tabular-nums">
-                {nbScrutinsOuverts}
+                {overviewStats?.evalsOuvertes ?? 0}{' '}
+                <span className="text-xs font-normal text-slate-400">
+                  ouvertes / {overviewStats?.totalEvals ?? 0}
+                </span>
               </p>
             </div>
             <div className="p-4">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 Étudiants inscrits
               </p>
-              <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">{nbEtudiants}</p>
+              <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                {overviewStats?.totalEtudiants ?? nbEtudiants}{' '}
+                <span className="text-xs font-normal text-slate-400">
+                  ({overviewStats?.etudiantsActives ?? 0} activés)
+                </span>
+              </p>
             </div>
             <div className="p-4">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Votes enregistrés
+                Participations totales
               </p>
-              <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">{totalVotants}</p>
+              <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+                {totalVotants + (overviewStats?.totalEvalReponses ?? 0)}{' '}
+                <span className="text-xs font-normal text-slate-400">
+                  ({totalVotants} votes, {overviewStats?.totalEvalReponses ?? 0} éval.)
+                </span>
+              </p>
             </div>
           </div>
 
-          {/* Tableau récapitulatif des scrutins */}
-          <div className="bg-white border border-slate-200 rounded overflow-hidden">
-            <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                Scrutins récents
-              </h2>
-              <button
-                onClick={() => setActiveTab('elections')}
-                className="text-xs font-semibold text-[#118348] hover:underline"
-              >
-                Gérer les scrutins →
-              </button>
-            </div>
-            {elections.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500">
-                Aucun scrutin créé pour le moment.
+          {/* Répartition MongoDB par Campus et par Filière */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="bg-white border border-slate-200 rounded overflow-hidden">
+              <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Étudiants par Campus
+                </h2>
+                <button
+                  onClick={() => setActiveTab('users')}
+                  className="text-xs font-semibold text-[#118348] hover:underline"
+                >
+                  Voir la liste →
+                </button>
               </div>
-            ) : (
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-200 text-slate-500 bg-slate-50/50">
-                  <tr>
-                    <th className="py-2 px-4 font-semibold">Titre</th>
-                    <th className="py-2 px-4 font-semibold">Éligibilité</th>
-                    <th className="py-2 px-4 font-semibold">Statut</th>
-                    <th className="py-2 px-4 font-semibold text-right">Candidats / Votes</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {elections.slice(0, 5).map((el) => (
-                    <tr key={el._id} className="hover:bg-slate-50">
-                      <td className="py-2.5 px-4 font-medium text-slate-800">{el.titre}</td>
-                      <td className="py-2.5 px-4 text-slate-500">
-                        {formatEligibilite(el.eligibilite)}
-                      </td>
-                      <td className="py-2.5 px-4">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
-                            el.statut === 'ouvert'
-                              ? 'bg-emerald-100 text-[#0c6436]'
-                              : el.statut === 'clos'
-                              ? 'bg-slate-200 text-slate-700'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {el.statut}
-                        </span>
-                      </td>
-                      <td className="py-2.5 px-4 text-right tabular-nums text-slate-600">
-                        {el.nbCandidats} / {el.nbVotants}
-                      </td>
+              <div className="p-4 space-y-3">
+                {(overviewStats?.parCampus || []).length === 0 ? (
+                  <p className="text-xs text-slate-400">Aucune donnée disponible.</p>
+                ) : (
+                  (overviewStats?.parCampus || []).map((item) => {
+                    const labels = {
+                      R: 'R - Rabat',
+                      C: 'C - Casablanca',
+                      M: 'M - Marrakech',
+                      T: 'T - Tanger',
+                    };
+                    const total = overviewStats?.totalEtudiants || 1;
+                    const pct = Math.round((item.total / total) * 100);
+                    return (
+                      <div key={item._id} className="space-y-1">
+                        <div className="flex justify-between text-xs font-medium text-slate-700">
+                          <span>{labels[item._id] || item._id}</span>
+                          <span className="tabular-nums">
+                            {item.total} ({pct}%)
+                          </span>
+                        </div>
+                        <div className="w-full h-2 bg-slate-100 rounded-sm overflow-hidden">
+                          <div className="h-full bg-[#118348]" style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded overflow-hidden">
+              <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Étudiants par Filière
+                </h2>
+              </div>
+              <div className="p-4 space-y-2.5">
+                {(overviewStats?.parFiliere || []).length === 0 ? (
+                  <p className="text-xs text-slate-400">Aucune donnée disponible.</p>
+                ) : (
+                  (overviewStats?.parFiliere || []).map((item) => {
+                    const total = overviewStats?.totalEtudiants || 1;
+                    const pct = Math.round((item.total / total) * 100);
+                    return (
+                      <div key={item._id} className="space-y-1">
+                        <div className="flex justify-between text-xs font-medium text-slate-700">
+                          <span>{item._id}</span>
+                          <span className="tabular-nums">
+                            {item.total} ({pct}%)
+                          </span>
+                        </div>
+                        <div className="w-full h-2 bg-slate-100 rounded-sm overflow-hidden">
+                          <div className="h-full bg-slate-700" style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Scrutins récents & Activité récente */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="lg:col-span-2 bg-white border border-slate-200 rounded overflow-hidden">
+              <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Scrutins récents
+                </h2>
+                <button
+                  onClick={() => setActiveTab('elections')}
+                  className="text-xs font-semibold text-[#118348] hover:underline"
+                >
+                  Gérer les scrutins →
+                </button>
+              </div>
+              {elections.length === 0 ? (
+                <div className="p-6 text-center text-xs text-slate-500">
+                  Aucun scrutin créé pour le moment.
+                </div>
+              ) : (
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-slate-200 text-slate-500 bg-slate-50/50">
+                    <tr>
+                      <th className="py-2 px-4 font-semibold">Titre</th>
+                      <th className="py-2 px-4 font-semibold">Éligibilité</th>
+                      <th className="py-2 px-4 font-semibold">Statut</th>
+                      <th className="py-2 px-4 font-semibold text-right">Candidats / Votes</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {elections.slice(0, 5).map((el) => (
+                      <tr key={el._id} className="hover:bg-slate-50">
+                        <td className="py-2.5 px-4 font-medium text-slate-800">{el.titre}</td>
+                        <td className="py-2.5 px-4 text-slate-500">
+                          {formatEligibilite(el.eligibilite)}
+                        </td>
+                        <td className="py-2.5 px-4">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
+                              el.statut === 'ouvert'
+                                ? 'bg-emerald-100 text-[#0c6436]'
+                                : el.statut === 'clos'
+                                ? 'bg-slate-200 text-slate-700'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {el.statut}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-4 text-right tabular-nums text-slate-600">
+                          {el.nbCandidats} / {el.nbVotants}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded overflow-hidden">
+              <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Activité récente
+                </h2>
+                <button
+                  onClick={() => setActiveTab('audit')}
+                  className="text-xs font-semibold text-[#118348] hover:underline"
+                >
+                  Journal →
+                </button>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {(overviewStats?.recentLogs || []).length === 0 ? (
+                  <p className="p-4 text-xs text-slate-400">Aucune activité récente.</p>
+                ) : (
+                  (overviewStats?.recentLogs || []).map((log) => (
+                    <div key={log._id} className="px-4 py-2.5 text-xs flex justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-mono font-semibold text-slate-800 truncate">
+                          {log.action}
+                        </p>
+                        <p className="text-[11px] text-slate-500 truncate">
+                          {log.auteur ? log.auteur.matricule : 'Système'}
+                        </p>
+                      </div>
+                      <span className="text-[11px] text-slate-400 shrink-0 tabular-nums">
+                        {new Date(log.createdAt).toLocaleTimeString('fr-FR', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -691,11 +864,20 @@ export default function AdminDashboard() {
                 <h3 className="text-xs font-bold uppercase text-slate-700">
                   Dépouillement : {resultsData.election.titre}
                 </h3>
-                <span className="text-xs font-semibold text-slate-700">
-                  Participation : {resultsData.participation.nbVotants} /{' '}
-                  {resultsData.participation.totalEligibles} (
-                  {resultsData.participation.tauxParticipation}%)
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-semibold text-slate-700">
+                    Participation : {resultsData.participation.nbVotants} /{' '}
+                    {resultsData.participation.totalEligibles} (
+                    {resultsData.participation.tauxParticipation}%)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={exportElectionResultsCsv}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700"
+                  >
+                    <Download className="w-3 h-3" /> Exporter PV (CSV)
+                  </button>
+                </div>
               </div>
               <div className="space-y-2">
                 {resultsData.resultats.map((r) => (
@@ -1467,9 +1649,18 @@ export default function AdminDashboard() {
                   </h3>
                   <p className="text-xs text-slate-500">{evalResults.nbReponses} réponse(s) anonyme(s)</p>
                 </div>
-                <span className="px-3 py-1 rounded bg-emerald-50 border border-emerald-200 text-xs font-bold text-[#118348]">
-                  Moyenne générale : {evalResults.moyenneGenerale} / 5
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="px-3 py-1 rounded bg-emerald-50 border border-emerald-200 text-xs font-bold text-[#118348]">
+                    Moyenne générale : {evalResults.moyenneGenerale} / 5
+                  </span>
+                  <button
+                    type="button"
+                    onClick={exportEvaluationResultsCsv}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700"
+                  >
+                    <Download className="w-3 h-3" /> Exporter bilan (CSV)
+                  </button>
+                </div>
               </div>
 
               <div className="space-y-2.5">

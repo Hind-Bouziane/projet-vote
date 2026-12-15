@@ -99,27 +99,17 @@ export default function ElectionVotePage() {
 
       {/* En-tête du scrutin */}
       <div className="bg-white border border-slate-200 rounded p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <h1 className="text-base font-bold text-slate-900">{election.titre}</h1>
-          <span
-            className={`px-2.5 py-0.5 rounded text-[11px] font-semibold ${
-              election.statut === 'ouvert'
-                ? 'bg-emerald-100 text-[#0c6436]'
-                : 'bg-slate-200 text-slate-700'
-            }`}
-          >
-            {election.statut === 'ouvert' ? 'Scrutin ouvert' : 'Scrutin clos'}
-          </span>
-        </div>
+        <h1 className="text-base font-bold text-slate-900 mb-1.5">{election.titre}</h1>
         {election.description && <p className="text-xs text-slate-600">{election.description}</p>}
-        {(election.dateDebut || election.dateFin) && (
-          <p className="text-[11px] text-slate-500 mt-2">
-            {election.dateDebut &&
-              `Ouverture : ${new Date(election.dateDebut).toLocaleString('fr-FR')} `}
-            {election.dateFin &&
-              `• Clôture : ${new Date(election.dateFin).toLocaleString('fr-FR')}`}
+        {pasEncoreOuvert && election.dateDebut ? (
+          <p className="text-[11px] text-amber-700 mt-2 font-medium">
+            Ouverture prévue le {new Date(election.dateDebut).toLocaleString('fr-FR')}
           </p>
-        )}
+        ) : election.dateFin ? (
+          <p className="text-[11px] text-slate-500 mt-2">
+            Clôture du vote : {new Date(election.dateFin).toLocaleString('fr-FR')}
+          </p>
+        ) : null}
       </div>
 
       {pasEncoreOuvert && (

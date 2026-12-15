@@ -1,6 +1,6 @@
 import { Outlet, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LogOut, Vote, ShieldCheck, ClipboardCheck } from 'lucide-react';
+import { LogOut, Vote, ShieldCheck } from 'lucide-react';
 
 export default function StudentLayout() {
   const { user, logout } = useAuth();
@@ -8,8 +8,7 @@ export default function StudentLayout() {
   const activeTab = searchParams.get('tab') || 'active';
 
   const navItems = [
-    { id: 'active', label: 'Scrutins en cours', icon: Vote },
-    { id: 'evaluations', label: 'Évaluations pédagogiques', icon: ClipboardCheck },
+    { id: 'active', label: 'Votes & Évaluations', icon: Vote },
     { id: 'profile', label: 'Mon Profil', icon: ShieldCheck },
   ];
 
