@@ -1,0 +1,53 @@
+\chapter{Tests, validation et démonstration Compass}
+
+\section*{Introduction}
+Ce dernier chapitre technique est consacré à la vérification du bon fonctionnement et de la robustesse de la plateforme. Nous y présentons les résultats des tests d'intégration automatisés couvrant l'authentification et le processus de vote, suivis d'un guide de démonstration et de contrôle des données directement dans \textbf{MongoDB Compass}.
+
+\section{Méthodologie et tests d'intégration automatisés}
+Afin de garantir la fiabilité des mécanismes de sécurité et d'intégrité NoSQL après chaque évolution du code, nous avons développé deux suites de tests d'intégration automatisés avec \textbf{Jest} et \textbf{Supertest} (\texttt{npm test}). Chaque suite s'exécute sur une base MongoDB dédiée (\texttt{vote\_emsi\_test} et \texttt{vote\_emsi\_vote\_test}), initialisée avant les tests puis nettoyée en fin d'exécution afin de préserver les données de développement.
+
+Les \textbf{9 scénarios} testés couvrent l'ensemble des règles critiques du cahier des charges (tableau~\ref{tab:tests}).
+
+\begin{table}[H]
+  \centering
+  \caption{Synthèse des 9 tests d'intégration exécutés avec succès}
+  \label{tab:tests}
+  \begin{tabularx}{\textwidth}{>{\ttfamily}L{2.8cm} Y c}
+    \toprule
+    \rowcolor{providerbg}
+    \textbf{Suite} & \textbf{Scénario vérifié} & \textbf{Résultat} \\
+    \midrule
+    auth.test.js & Connexion réussie avec cookie \texttt{httpOnly} et suppression de \texttt{passwordHash} dans la réponse & \textcolor{emsigreen}{\textbf{PASS}} \\
+    auth.test.js & Rejet HTTP \texttt{403} lorsqu'un étudiant tente d'accéder à une route d'administration & \textcolor{emsigreen}{\textbf{PASS}} \\
+    auth.test.js & Changement du mot de passe initial faisant passer \texttt{mustChangePassword} à \texttt{false} & \textcolor{emsigreen}{\textbf{PASS}} \\
+    auth.test.js & Rejet HTTP \texttt{401} lors d'une tentative avec mot de passe erroné & \textcolor{emsigreen}{\textbf{PASS}} \\
+    auth.test.js & Blocage HTTP \texttt{429} après 5 tentatives de connexion échouées (Rate Limiting) & \textcolor{emsigreen}{\textbf{PASS}} \\
+    vote.test.js & Enregistrement du vote dans \texttt{voters} et \texttt{votes}, avec vérification de l'absence de \texttt{userId} dans \texttt{votes} & \textcolor{emsigreen}{\textbf{PASS}} \\
+    vote.test.js & Blocage d'un second vote par l'index composé unique (HTTP \texttt{409 Conflict}) & \textcolor{emsigreen}{\textbf{PASS}} \\
+    vote.test.js & Refus du vote lorsque la \texttt{dateDebut} du scrutin est programmée dans le futur (HTTP \texttt{400}) & \textcolor{emsigreen}{\textbf{PASS}} \\
+    vote.test.js & Refus du vote lorsque l'étudiant n'appartient pas à la combinaison Campus + Filière + Classe + Groupe ciblée (HTTP \texttt{403}) & \textcolor{emsigreen}{\textbf{PASS}} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Exploitation et démonstration sous MongoDB Compass}
+La base locale \texttt{vote\_emsi} (\texttt{mongodb://localhost:27017/vote\_emsi}) a été conçue pour être directement explorée et démontrée avec \textbf{MongoDB Compass} :
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Peuplement initial et jeux de données (\texttt{/data})} : le script \texttt{npm run seed} initialise un administrateur, des étudiants témoins sur les quatre campus, deux scrutins et deux évaluations pédagogiques. De plus, les fichiers \texttt{users.json}, \texttt{elections.json} et \texttt{candidates.json} sont fournis au format Extended JSON pour être importés directement via \textit{Add Data $>$ Import JSON file}, tandis que \texttt{etudiants\_emsi.csv} permet de tester l'import de 30 étudiants réels depuis l'interface.
+  \item \textbf{Onglet \textit{Documents}} : permet de constater le hachage \texttt{bcrypt} dans \texttt{users}, la séparation des champs \texttt{filiere}, \texttt{classe} et \texttt{groupe}, ainsi que l'absence totale de \texttt{userId} dans les collections \texttt{votes} et \texttt{evaluationresponses}.
+  \item \textbf{Onglet \textit{Indexes}} : met en évidence l'index unique \texttt{matricule\_1} sur \texttt{users}, et les index uniques composés \texttt{electionId\_1\_userId\_1} sur \texttt{voters} et \texttt{evaluationId\_1\_userId\_1} sur \texttt{evaluationvoters}.
+  \item \textbf{Onglet \textit{Validation}} : affiche les schémas \texttt{\$jsonSchema} natifs appliqués à \texttt{users}, \texttt{elections} et \texttt{votes}, avec test possible d'insertion d'un document invalide immédiatement rejeté par MongoDB.
+  \item \textbf{Onglet \textit{Aggregations}} : permet de copier/coller les quatre pipelines JSON documentés dans \texttt{docs/pipelines.md} pour visualiser en direct le dépouillement par candidat, le taux de participation, les moyennes pédagogiques sur 5 et la répartition par campus.
+\end{enumerate}
+
+\begin{figure}[H]
+  \captureimg{compass_validation}{Onglet Validation et Indexes dans MongoDB Compass}
+  \caption{Vérification des validateurs \texttt{\$jsonSchema} et des index sous MongoDB Compass}
+  \label{fig:compass}
+\end{figure}
+
+\noindent\textbf{\color{emsigreen}Interprétation :} La figure~\ref{fig:compass} confirme l'application effective des contraintes NoSQL directement au sein de MongoDB Compass. L'inspecteur met en évidence les règles de validation \texttt{\$jsonSchema} actives sur les collections critiques ainsi que les index uniques garantissant l'unicité des matricules et l'impossibilité physique du double vote. Cette vérification visuelle atteste que la sécurité et l'intégrité des données ne dépendent pas uniquement de la couche applicative Node.js, mais sont appliquées au cœur même du moteur de base de données.
+
+\section*{Conclusion}
+L'ensemble des neuf tests d'intégration automatisés ainsi que les vérifications effectuées sous MongoDB Compass confirment la conformité du système vis-à-vis des exigences de sécurité, d'anonymat et d'unicité du vote. La plateforme est ainsi prête pour une utilisation en conditions réelles au sein des différents campus de l'EMSI.

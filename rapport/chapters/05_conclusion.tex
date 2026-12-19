@@ -1,0 +1,23 @@
+\chapter*{Conclusion générale et perspectives}
+\addcontentsline{toc}{chapter}{Conclusion générale et perspectives}
+\markboth{Conclusion générale}{Conclusion générale}
+
+Ce projet nous a permis de concevoir, d'implémenter et de valider une plateforme complète de vote électronique et d'évaluation pédagogique adaptée aux besoins concrets des quatre campus de l'\textbf{EMSI}.
+
+Sur le plan technique et NoSQL, ce travail démontre qu'il est possible de garantir des propriétés critiques d'intégrité, de non-duplication et d'anonymat absolu sur une instance \textbf{MongoDB} en mode \textit{standalone}. La séparation physique entre les collections d'émargement (\texttt{voters}, \texttt{evaluationvoters}) et les collections de réponses anonymes (\texttt{votes}, \texttt{evaluationresponses}), associée aux index composés uniques, au mécanisme de compensation applicative, à la validation native \texttt{\$jsonSchema} et aux pipelines d'agrégation, constitue une architecture robuste et directement démontrable sous \textbf{MongoDB Compass}.
+
+\section*{Difficultés rencontrées et solutions apportées}
+Au cours du développement, plusieurs défis techniques ont été résolus :
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Absence de transactions multi-documents en mode \textit{standalone}} : résolue par l'insertion ordonnée (émargement d'abord via index unique, puis bulletin anonyme) avec suppression compensatoire en cas d'échec.
+  \item \textbf{Nomenclature complexe des classes EMSI} : certaines options contenant déjà un tiret (ex. \texttt{4IIR-DDSI}), l'ajout d'un champ dédié \texttt{groupe} dans MongoDB a éliminé toute ambiguïté de filtrage.
+  \item \textbf{Compatibilité des fichiers CSV francophones} : résolue par la détection automatique du séparateur (\texttt{,} ou \texttt{;}) et la normalisation des en-têtes accentués.
+\end{itemize}
+
+\section*{Perspectives d'évolution}
+Pour un déploiement institutionnel à plus grande échelle, plusieurs évolutions peuvent être envisagées :
+\begin{itemize}[leftmargin=*]
+  \item Déploiement de MongoDB en \textbf{Replica Set} (cluster à 3 nœuds) pour bénéficier de la haute disponibilité et des transactions multi-documents natives.
+  \item Envoi automatique de notifications par courrier électronique institutionnel lors de l'ouverture d'un scrutin ou d'une campagne d'évaluation.
+  \item Signature cryptographique des procès-verbaux exportés afin de certifier leur authenticité lors de l'archivage administratif.
+\end{itemize}

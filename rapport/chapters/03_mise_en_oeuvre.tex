@@ -1,0 +1,127 @@
+\chapter{Mise en œuvre applicative}
+
+\section*{Introduction}
+Ce chapitre présente la concrétisation logicielle de la plateforme sur la stack \textbf{MERN}. Il décrit l'architecture en couches du serveur Node.js/Express, l'organisation des points d'accès de l'API REST sécurisée ainsi que le développement des interfaces React destinées à l'administration et aux étudiants de l'EMSI.
+
+\section{Architecture Back-end (Node.js / Express)}
+Le serveur Express (\texttt{backend/src/server.js}) est structuré selon une architecture en couches favorisant la maintenabilité et la séparation des responsabilités : \textbf{Routes $\rightarrow$ Middlewares $\rightarrow$ Contrôleurs $\rightarrow$ Modèles Mongoose} (figure~\ref{fig:arch3tiers}).
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    node distance=1.3cm,
+    tier/.style={rectangle, rounded corners=3pt, draw=providerbd, fill=providerbg, text width=3.8cm, align=center, font=\footnotesize, minimum height=1.6cm},
+    gtier/.style={rectangle, rounded corners=3pt, draw=clientbd, fill=clientbg, text width=3.8cm, align=center, font=\footnotesize, minimum height=1.6cm},
+    arr/.style={{Latex[length=2.2mm]}-{Latex[length=2.2mm]}, thick, color=ink}
+  ]
+    \node[tier] (front) {\textbf{Front-end (Client)}\\ React 19 + Vite\\ Tailwind CSS + Axios\\ Cookie \texttt{httpOnly}};
+    \node[gtier, right=of front] (back) {\textbf{Back-end (API REST)}\\ Node.js + Express\\ Middlewares JWT, RBAC,\\ Zod, Rate Limiter};
+    \node[tier, right=of back] (db) {\textbf{Base NoSQL}\\ MongoDB (\texttt{vote\_emsi})\\ Mongoose 8 + \texttt{\$jsonSchema}\\ 9 collections indexées};
+
+    \draw[arr] (front) -- node[above, font=\scriptsize] {HTTPS / JSON} (back);
+    \draw[arr] (back) -- node[above, font=\scriptsize] {BSON / ODM} (db);
+  \end{tikzpicture}
+  \caption{Architecture applicative 3-tiers de la plateforme EMSI}
+  \label{fig:arch3tiers}
+\end{figure}
+
+\noindent\textbf{\color{emsigreen}Interprétation :} La figure~\ref{fig:arch3tiers} illustre les échanges entre les trois couches de l'application : le client React communique exclusivement via des requêtes API sécurisées par cookies \texttt{httpOnly}, tandis que le serveur Express valide chaque donnée avant d'interagir avec MongoDB via Mongoose.
+
+\subsection{Chaîne de sécurité et middlewares}
+Chaque requête HTTP transitant par l'API traverse une chaîne de middlewares dédiés :
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Sécurité HTTP (\texttt{helmet} et \texttt{cors})} : configuration stricte de l'origine autorisée (\texttt{FRONTEND\_URL}) avec \texttt{credentials: true} afin d'accepter les cookies d'authentification.
+  \item \textbf{Authentification JWT par cookie \texttt{httpOnly}} : lors de la connexion (\texttt{POST /api/auth/login}), le jeton JWT signé est placé dans un cookie \texttt{httpOnly} et \texttt{sameSite}. Il demeure totalement inaccessible au code JavaScript exécuté dans le navigateur, neutralisant le vol de session par faille XSS.
+  \item \textbf{Hachage \texttt{bcryptjs} et protection des données} : les mots de passe sont hachés avec un sel aléatoire (coût 10). La transformation \texttt{toJSON} du schéma \texttt{User} supprime systématiquement le champ \texttt{passwordHash} avant toute sérialisation JSON.
+  \item \textbf{Contrôle d'accès par rôle (RBAC)} : le middleware \texttt{authorizeRoles} vérifie que l'utilisateur authentifié possède le rôle requis (\texttt{admin} ou \texttt{student}), renvoyant un statut HTTP \texttt{403 Forbidden} dans le cas contraire.
+  \item \textbf{Protection anti-brute-force} : \texttt{express-rate-limit} restreint la route \texttt{/api/auth/login} à 5 tentatives par adresse IP sur une fenêtre de 15 minutes (HTTP \texttt{429 Too Many Requests}).
+  \item \textbf{Validation des entrées par \texttt{Zod}} : chaque corps de requête est validé en amont par un schéma typé (\texttt{auth.validation.js}, \texttt{user.validation.js}, \texttt{election.validation.js}, \texttt{evaluation.validation.js}).
+  \item \textbf{Gestion centralisée des erreurs} : un middleware final intercepte les erreurs Mongoose (\texttt{ValidationError}, \texttt{CastError}) et MongoDB (\texttt{E11000}) pour renvoyer des messages d'erreur clairs en français.
+\end{itemize}
+
+\subsection{Fonctionnalités métier avancées}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Import CSV tolérant et export des accès} : la route \texttt{POST /api/admin/users/import} (appuyée sur \texttt{multer} en mémoire) détecte automatiquement le séparateur (\texttt{,} ou \texttt{;}), normalise les en-têtes accentués (\texttt{prénom}, \texttt{filière}), vérifie le format du matricule et génère un mot de passe initial aléatoire pour chaque nouvel étudiant. Les doublons sont ignorés proprement grâce à l'index unique sur \texttt{matricule}, et un rapport détaillé est retourné avec export CSV des identifiants générés.
+  \item \textbf{Ciblage d'éligibilité combinable} : le module utilitaire \texttt{eligibilite.js} permet à l'administrateur de combiner librement quatre critères (\texttt{campus}, \texttt{filiere}, \texttt{classe} et \texttt{groupe}) sur un même scrutin ou une même évaluation pédagogique.
+  \item \textbf{Programmation temporelle des scrutins} : les champs optionnels \texttt{dateDebut} et \texttt{dateFin} sont vérifiés à la fois dans les requêtes de listing (masquage automatique des scrutins clos ou expirés pour l'étudiant) et au moment du vote.
+  \item \textbf{Évaluations pédagogiques anonymes} : gestion complète des campagnes par professeur et module, avec notation de 1 à 5 sur des critères personnalisables et calcul des moyennes par agrégation MongoDB.
+\end{itemize}
+
+\subsection{Principaux endpoints de l'API REST}
+Le tableau~\ref{tab:api} synthétise les routes principales exposées par le serveur Express ainsi que leur niveau de protection.
+
+\begin{table}[H]
+  \centering
+  \caption{Principaux endpoints de l'API REST}
+  \label{tab:api}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{B{1.3cm} L{5.7cm} L{2.0cm} Y}
+    \toprule
+    \rowcolor{providerbg}
+    \textbf{Méthode} & \textbf{Endpoint} & \textbf{Rôle} & \textbf{Description} \\
+    \midrule
+    POST & \nolinkurl{/api/auth/login} & Public & Authentification par matricule + MDP (Rate Limit). \\
+    PATCH & \nolinkurl{/api/auth/change-password} & Authentifié & Changement de mot de passe (\texttt{mustChangePassword}). \\
+    GET & \nolinkurl{/api/elections} & Étudiant & Liste des scrutins ouverts éligibles. \\
+    POST & \nolinkurl{/api/elections/:id/vote} & Étudiant & Vote secret en 2 temps (\texttt{voters} puis \texttt{votes}). \\
+    POST & \nolinkurl{/api/evaluations/:id/submit} & Étudiant & Soumission anonyme des notes de 1 à 5. \\
+    GET & \nolinkurl{/api/admin/elections/stats/overview} & Admin & Statistiques agrégées par campus et filière. \\
+    POST & \nolinkurl{/api/admin/users/import} & Admin & Import massif CSV avec rapport et MDP initiaux. \\
+    GET & \nolinkurl{/api/admin/elections/:id/results} & Admin & Dépouillement et taux de participation. \\
+    GET & \nolinkurl{/api/admin/evaluations/:id/results} & Admin & Moyennes sur 5 par critère et commentaires. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Interface utilisateur (React / Vite / Tailwind CSS)}
+Le front-end a été conçu selon l'identité visuelle institutionnelle de l'\textbf{EMSI} (vert institutionnel \texttt{\#118348}, gris anthracite et fond sobre \texttt{\#F3F4F6}), dans un style inspiré des portails universitaires (ENT).
+
+\subsection{Parcours d'authentification et routage protégé}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Page de connexion} : carte centrée avec le logo EMSI sur fond de bibliothèque universitaire légèrement flouté.
+  \item \textbf{Changement obligatoire de mot de passe} : le composant \texttt{ProtectedRoute} intercepte toute session ayant \texttt{mustChangePassword = true} et redirige l'utilisateur vers \texttt{/change-password} avant tout accès à son espace.
+\end{itemize}
+
+\subsection{Espace Étudiant}
+L'espace étudiant privilégie la simplicité et la clarté avec deux onglets principaux :
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Votes \& Évaluations} : page unifiée affichant en haut les scrutins ouverts éligibles (avec date de clôture et modale de confirmation avant validation du vote) et en dessous le tableau des évaluations pédagogiques à compléter sur une échelle de 1 à 5.
+  \item \textbf{Mon Profil} : fiche récapitulative (matricule, nom, prénom, campus déduit automatiquement, filière, classe et groupe) accompagnée du formulaire de modification du mot de passe.
+\end{itemize}
+
+\subsection{Espace Administration}
+L'espace administration offre un environnement de gestion complet organisé en cinq onglets :
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Tableau de bord} : indicateurs clés, graphiques en barres de répartition des étudiants par campus et par filière (alimentés par MongoDB \texttt{aggregate}), scrutins récents et journal d'activité.
+  \item \textbf{Scrutins \& Candidats} : création via modale avec sélecteur d'éligibilité combinable et dates, gestion des candidats, ouverture/clôture, dépouillement temps réel et export du procès-verbal en CSV.
+  \item \textbf{Évaluations pédagogiques} : création avec critères personnalisables, filtrage par professeur ou statut, consultation des moyennes sur 5 et export du bilan en CSV.
+  \item \textbf{Étudiants \& Import CSV} : ajout manuel avec listes déroulantes en cascade (référentiel EMSI) et génération automatique du matricule, import CSV avec modèle téléchargeable, filtres combinables (école, année, filière, classe, groupe, rôle) et réinitialisation de mot de passe.
+  \item \textbf{Protection des suppressions} : toute action destructive (scrutin, candidat, étudiant, évaluation) ouvre une modale exigeant la saisie exacte du mot \texttt{SUPPRIMER}.
+\end{itemize}
+
+\begin{figure}[H]
+  \captureimg{login_page}{Page d'authentification de la plateforme EMSI}
+  \caption{Interface de connexion par matricule EMSI}
+  \label{fig:login}
+\end{figure}
+
+\noindent\textbf{\color{emsigreen}Interprétation :} La figure~\ref{fig:login} présente l'écran d'accueil et d'authentification de la plateforme. Conçue de manière épurée autour de l'identité visuelle de l'EMSI, cette interface impose la saisie du matricule institutionnel et du mot de passe. Lors de la soumission, le serveur vérifie les identifiants via \texttt{bcrypt}, applique la limitation anti-brute-force et délivre un jeton JWT dans un cookie \texttt{httpOnly} avant d'orienter l'utilisateur vers son espace ou vers la page de changement de mot de passe obligatoire.
+
+\begin{figure}[H]
+  \captureimg{admin_dashboard}{Tableau de bord administrateur (répartition campus et filière)}
+  \caption{Vue d'ensemble de l'Espace Administration}
+  \label{fig:admindash}
+\end{figure}
+
+\noindent\textbf{\color{emsigreen}Interprétation :} La figure~\ref{fig:admindash} illustre le tableau de bord analytique de l'administrateur. En un coup d'œil, l'interface restitue les indicateurs clés de la plateforme (nombre de scrutins ouverts, évaluations en cours, taux d'activation des comptes étudiants) ainsi que la répartition démographique par campus et par filière calculée directement par des pipelines d'agrégation MongoDB. Le panneau inférieur synthétise les scrutins récents et les dernières actions enregistrées dans le journal d'audit.
+
+\begin{figure}[H]
+  \captureimg{student_vote}{Espace Étudiant regroupant scrutins et évaluations pédagogiques}
+  \caption{Accueil unifié de l'Espace Étudiant}
+  \label{fig:studentvote}
+\end{figure}
+
+\noindent\textbf{\color{emsigreen}Interprétation :} La figure~\ref{fig:studentvote} montre l'interface unifiée dédiée à l'étudiant. Dès sa connexion, celui-ci visualise exclusivement les scrutins ouverts correspondant à son campus, sa filière, sa classe et son groupe, accompagnés de leur date limite de participation. Juste en dessous, la section des évaluations pédagogiques lui permet d'évaluer ses enseignants sur une échelle de 1 à 5 de façon anonyme, offrant ainsi une expérience claire et sans surcharge visuelle.
+
+\section*{Conclusion}
+La mise en œuvre applicative a permis d'intégrer l'ensemble des règles de sécurité (JWT en cookie \texttt{httpOnly}, hachage \texttt{bcrypt}, contrôle RBAC, validation Zod et confirmation de suppression) dans une interface ergonomique conforme à l'identité visuelle de l'EMSI. Le chapitre suivant expose les tests automatisés et la validation pratique sous MongoDB Compass.

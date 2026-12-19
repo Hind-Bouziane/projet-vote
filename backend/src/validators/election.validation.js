@@ -1,9 +1,37 @@
 import { z } from 'zod';
 
 /**
- * Schéma Zod pour créer un scrutin électoral
+ * Validation croisée des dates d'ouverture et de clôture d'un scrutin
  */
-export const createElectionSchema = z.object({
+function validateElectionDates(data, ctx) {
+  const maintenantAvecMarge = new Date(Date.now() - 60 * 1000);
+
+  if (data.dateDebut && data.dateDebut < maintenantAvecMarge) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['dateDebut'],
+      message: "La date d'ouverture ne peut pas être antérieure à la date en cours.",
+    });
+  }
+
+  if (data.dateFin && data.dateFin <= maintenantAvecMarge) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['dateFin'],
+      message: 'La date de clôture doit être postérieure à la date en cours.',
+    });
+  }
+
+  if (data.dateDebut && data.dateFin && data.dateFin <= data.dateDebut) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['dateFin'],
+      message: "La date de clôture doit être postérieure à la date d'ouverture.",
+    });
+  }
+}
+
+const baseElectionSchema = z.object({
   titre: z
     .string({ required_error: 'Le titre du scrutin est obligatoire.' })
     .trim()
@@ -30,11 +58,19 @@ export const createElectionSchema = z.object({
 });
 
 /**
+ * Schéma Zod pour créer un scrutin électoral
+ */
+export const createElectionSchema = baseElectionSchema.superRefine(validateElectionDates);
+
+/**
  * Schéma Zod pour mettre à jour un scrutin
  */
-export const updateElectionSchema = createElectionSchema.partial().extend({
-  resultsPublished: z.boolean().optional(),
-});
+export const updateElectionSchema = baseElectionSchema
+  .partial()
+  .extend({
+    resultsPublished: z.boolean().optional(),
+  })
+  .superRefine(validateElectionDates);
 
 /**
  * Schéma Zod pour ajouter un candidat à un scrutin

@@ -283,9 +283,28 @@ export default function AdminDashboard() {
     }
   };
 
+  const getNowLocalDateTime = () => {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    return now.toISOString().slice(0, 16);
+  };
+
   const handleCreateElection = async (e) => {
     e.preventDefault();
     setElectionError('');
+    const nowMarge = Date.now() - 60 * 1000;
+    if (dateDebut && new Date(dateDebut).getTime() < nowMarge) {
+      setElectionError("La date d'ouverture ne peut pas être antérieure à la date en cours.");
+      return;
+    }
+    if (dateFin && new Date(dateFin).getTime() <= nowMarge) {
+      setElectionError('La date de clôture doit être postérieure à la date en cours.');
+      return;
+    }
+    if (dateDebut && dateFin && new Date(dateFin) <= new Date(dateDebut)) {
+      setElectionError("La date de clôture doit être postérieure à la date d'ouverture.");
+      return;
+    }
     try {
       await apiClient.post('/admin/elections', {
         titre,
@@ -988,6 +1007,7 @@ export default function AdminDashboard() {
                       </label>
                       <input
                         type="datetime-local"
+                        min={getNowLocalDateTime()}
                         value={dateDebut}
                         onChange={(e) => setDateDebut(e.target.value)}
                         className="w-full px-2.5 py-1.5 rounded border border-slate-300 text-xs"
@@ -999,6 +1019,7 @@ export default function AdminDashboard() {
                       </label>
                       <input
                         type="datetime-local"
+                        min={dateDebut || getNowLocalDateTime()}
                         value={dateFin}
                         onChange={(e) => setDateFin(e.target.value)}
                         className="w-full px-2.5 py-1.5 rounded border border-slate-300 text-xs"

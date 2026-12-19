@@ -1,0 +1,130 @@
+\chapter{Analyse et conception du système}
+
+\section*{Introduction}
+Ce chapitre pose les fondations fonctionnelles et conceptuelles de notre plateforme de vote électronique et d'évaluation pédagogique. Nous y analysons d'abord les limites des solutions existantes avant de détailler les besoins des deux profils utilisateurs, de justifier le choix d'une base de données orientée documents (\textbf{MongoDB}) et de présenter la modélisation complète de la base \texttt{vote\_emsi} ainsi que le référentiel académique de l'EMSI.
+
+\section{Limites des approches traditionnelles}
+Dans un établissement multi-campus comme l'\textbf{EMSI}, l'organisation des scrutins étudiants et des évaluations pédagogiques se heurte traditionnellement à deux écueils majeurs :
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Les votes sur support papier} entraînent une logistique lourde (impression des bulletins, déploiement d'urnes sur quatre villes, mobilisation des équipes de surveillance) et un dépouillement manuel lent, sujet aux erreurs de comptage.
+  \item \textbf{Les formulaires en ligne génériques} (type Google Forms) ne garantissent pas l'authentification institutionnelle par matricule, ne permettent pas de cibler finement une filière ou un groupe précis, et associent souvent l'identifiant du répondant à sa réponse, compromettant ainsi le secret du vote.
+\end{itemize}
+
+Notre plateforme répond à ces limites en proposant un environnement unifié, fermé et auditable, pensé spécifiquement pour l'organisation académique de l'EMSI.
+
+\section{Spécification des besoins}
+
+\subsection{Besoins fonctionnels}
+Le système repose sur un contrôle d'accès par rôle (RBAC) cloisonnant deux profils distincts :
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{L'Étudiant (\texttt{student})} :
+  \begin{itemize}
+    \item S'authentifier exclusivement avec son matricule EMSI et son mot de passe (aucune inscription publique n'est autorisée).
+    \item Modifier obligatoirement son mot de passe temporaire lors de sa première connexion afin de sécuriser son compte personnel.
+    \item Consulter sur une page unifiée les scrutins ouverts correspondant à son profil académique (campus, filière, classe, groupe) ainsi que les évaluations pédagogiques de ses modules.
+    \item Voter une seule fois par scrutin de manière strictement anonyme, après une étape explicite de confirmation.
+    \item Évaluer ses enseignants sur une échelle de 1 à 5 pour chaque critère pédagogique, avec possibilité d'ajouter un commentaire anonyme.
+    \item Consulter sa fiche académique complète et mettre à jour son mot de passe depuis l'onglet \textit{Mon Profil}.
+  \end{itemize}
+  \item \textbf{L'Administrateur (\texttt{admin})} :
+  \begin{itemize}
+    \item Visualiser le tableau de bord analytique présentant la répartition des étudiants par campus et par filière, les taux d'activation des comptes et l'activité récente.
+    \item Créer, ouvrir, clore et supprimer des scrutins, tout en définissant éventuellement des dates automatiques d'ouverture (\texttt{dateDebut}) et de clôture (\texttt{dateFin}).
+    \item Gérer les candidats ou listes électorales associés à chaque scrutin, suivre le taux de participation et exporter le procès-verbal des résultats au format CSV.
+    \item Configurer des campagnes d'évaluation pédagogique par professeur et module avec des critères personnalisables, consulter les moyennes sur 5 et exporter les bilans en CSV.
+    \item Administrer la base des étudiants : ajout individuel avec génération automatique du matricule, import massif via fichier CSV, export des mots de passe initiaux, filtrage multi-critères et réinitialisation en cas d'oubli.
+    \item Consulter le journal d'audit (\texttt{auditlogs}) retraçant toutes les opérations sensibles.
+  \end{itemize}
+\end{enumerate}
+
+\subsection{Besoins non fonctionnels}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Confidentialité et anonymat} : il doit être techniquement impossible, même pour un administrateur accédant directement à MongoDB Compass, de relier un bulletin de vote ou une évaluation à un matricule étudiant.
+  \item \textbf{Intégrité} : le double vote et la double évaluation doivent être bloqués au niveau du moteur de base de données, indépendamment de la couche applicative.
+  \item \textbf{Sécurité} : protection contre les failles XSS (cookies \texttt{httpOnly}), contre les attaques par force brute (\textit{rate limiting}) et contre les suppressions accidentelles (confirmation explicite par saisie du mot \texttt{SUPPRIMER}).
+  \item \textbf{Performance} : les calculs statistiques et dépouillements doivent être exécutés directement par le moteur d'agrégation MongoDB.
+\end{itemize}
+
+\begin{figure}[H]
+  \captureimg{use_cases}{Diagramme des cas d'utilisation du système de vote EMSI}
+  \caption{Diagramme des cas d'utilisation (Étudiant et Administrateur)}
+  \label{fig:usecases}
+\end{figure}
+
+\noindent\textbf{\color{emsigreen}Interprétation :} La figure~\ref{fig:usecases} met en évidence la séparation nette des responsabilités entre les deux acteurs du système. L'étudiant interagit exclusivement avec les fonctionnalités de consultation des scrutins éligibles, de vote secret à tour unique et d'évaluation pédagogique, tandis que l'administrateur centralise la gestion du référentiel des utilisateurs (création, import CSV, réinitialisation), le cycle de vie des scrutins et la supervision des résultats. L'authentification préalable et le changement obligatoire du mot de passe initial constituent le socle commun sécurisant l'accès à ces deux espaces.
+
+\section{Justification du choix NoSQL (MongoDB)}
+Dans un SGBD relationnel classique (SQL), la gestion de critères d'éligibilité combinables, de grilles d'évaluation à critères variables et de journaux d'audit hétérogènes nécessiterait de nombreuses tables de jointure et des migrations de schéma fréquentes.
+
+Le choix de \textbf{MongoDB} (orienté documents BSON) apporte plusieurs avantages décisifs :
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Modélisation naturelle des documents imbriqués} : l'objet \texttt{eligibilite} d'un scrutin ou le tableau de notes \texttt{notes} d'une évaluation sont stockés directement dans le document parent sans jointure.
+  \item \textbf{Schéma flexible mais contrôlé} : grâce aux validateurs \texttt{\$jsonSchema}, nous combinons la souplesse du NoSQL avec la rigueur d'une validation de types côté serveur.
+  \item \textbf{Puissance du pipeline d'agrégation} : les opérations \texttt{\$unwind}, \texttt{\$group}, \texttt{\$avg} et \texttt{\$lookup} permettent de produire des tableaux de bord analytiques en une seule requête.
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \caption{Comparaison entre approche relationnelle (SQL) et orientée documents (MongoDB) pour le projet}
+  \label{tab:sqlvsnosql}
+  \begin{tabularx}{\textwidth}{B{3.4cm} Y Y}
+    \toprule
+    \rowcolor{providerbg}
+    \textbf{Critère} & \textbf{Approche SQL classique} & \textbf{Approche MongoDB retenue} \\
+    \midrule
+    Éligibilité combinable & Colonnes multiples nulles ou table d'association complexe & Sous-document imbriqué \texttt{eligibilite} flexible et lisible \\
+    Grilles d'évaluation & Table de jonction pour chaque note et critère & Tableau imbriqué \texttt{notes} agrégé directement par \texttt{\$unwind} \\
+    Journaux d'audit & Schéma figé peu adapté aux détails hétérogènes & Champ \texttt{details} libre stockant tout type de métadonnée \\
+    Validation des types & Contraintes DDL strictes & Validation hybride : Mongoose + \texttt{\$jsonSchema} natif \\
+    Intégrité du vote & Transactions ACID sur tables liées & Découplage \texttt{voters}/\texttt{votes} + index unique + compensation \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Modélisation des collections MongoDB}
+La base de données \texttt{vote\_emsi} s'articule autour de \textbf{9 collections} spécialisées, récapitulées dans le tableau~\ref{tab:collections}. Les lignes surlignées en vert soulignent les paires de collections assurant le secret du vote et des évaluations.
+
+\begin{table}[H]
+  \centering
+  \caption{Inventaire des collections MongoDB de la base \texttt{vote\_emsi}}
+  \label{tab:collections}
+  \begin{tabularx}{\textwidth}{>{\ttfamily\bfseries}L{3.5cm} L{3.4cm} Y}
+    \toprule
+    \rowcolor{providerbg}
+    \textbf{Collection} & \textbf{Rôle} & \textbf{Champs principaux} \\
+    \midrule
+    users & Comptes utilisateurs & \texttt{matricule} (unique), \texttt{nom}, \texttt{prenom}, \texttt{filiere}, \texttt{classe}, \texttt{groupe}, \texttt{passwordHash}, \texttt{role}, \texttt{mustChangePassword} \\
+    elections & Scrutins électoraux & \texttt{titre}, \texttt{description}, \texttt{dateDebut}, \texttt{dateFin}, \texttt{statut}, \texttt{eligibilite} \\
+    candidates & Candidats / Listes & \texttt{electionId}, \texttt{nom}, \texttt{photo}, \texttt{programme} \\
+    \rowcolor{clientbg}
+    voters & Émargement scrutins & \texttt{electionId}, \texttt{userId}, \texttt{createdAt} \\
+    \rowcolor{clientbg}
+    votes & Urne anonyme & \texttt{electionId}, \texttt{candidateId}, \texttt{createdAt} (\textbf{sans \texttt{userId}}) \\
+    evaluations & Évaluations profs & \texttt{titre}, \texttt{professeur}, \texttt{matiere}, \texttt{statut}, \texttt{eligibilite}, \texttt{criteres} \\
+    \rowcolor{clientbg}
+    evaluationvoters & Émargement éval. & \texttt{evaluationId}, \texttt{userId}, \texttt{createdAt} \\
+    \rowcolor{clientbg}
+    evaluationresponses & Réponses anonymes & \texttt{evaluationId}, \texttt{notes} (1 à 5), \texttt{commentaire} (\textbf{sans \texttt{userId}}) \\
+    auditlogs & Traçabilité & \texttt{action}, \texttt{auteur}, \texttt{details}, \texttt{createdAt} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \captureimg{class_diagram}{Diagramme de classes et relations entre collections MongoDB}
+  \caption{Modèle de données NoSQL de l'application}
+  \label{fig:classdiagram}
+\end{figure}
+
+\noindent\textbf{\color{emsigreen}Interprétation :} Comme l'illustre la figure~\ref{fig:classdiagram}, le modèle de données matérialise le principe de séparation entre l'identité des participants et le contenu des suffrages. Les collections \texttt{voters} et \texttt{evaluationvoters} sont directement reliées à la collection \texttt{users} via \texttt{userId} afin d'assurer le contrôle d'unicité, alors que les collections \texttt{votes} et \texttt{evaluationresponses} ne référencent que le scrutin (ou l'évaluation) et le choix effectué. Cette rupture volontaire de référence garantit l'anonymat complet des données stockées en base.
+
+\section{Référentiel académique EMSI et convention des matricules}
+Afin de refléter fidèlement la structure de l'établissement, le modèle \texttt{User} intègre deux conventions strictes :
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Matricule normalisé par campus et année} : chaque matricule étudiant respecte le format \texttt{X-AAAA-NNNN} (ex. \texttt{R-2026-0001}), où \texttt{X} désigne le campus (\textbf{R}abat, \textbf{C}asablanca, \textbf{M}arrakech ou \textbf{T}anger), \texttt{AAAA} l'année d'entrée et \texttt{NNNN} un identifiant séquentiel sur quatre chiffres. Ce format est contrôlé par expression régulière dans Mongoose.
+  \item \textbf{Séparation \texttt{filiere} / \texttt{classe} / \texttt{groupe}} : les spécialisations de 4\textsuperscript{e} et 5\textsuperscript{e} année comportant déjà un tiret (ex. \texttt{4IIR-DDSI}, \texttt{4IIR-CSR}, \texttt{5GF-ICF}), le groupe (\texttt{G1} à \texttt{G6}) est stocké dans un champ distinct. Cela garantit des filtres et des ciblages sans aucune ambiguïté.
+\end{itemize}
+
+\section*{Conclusion}
+À l'issue de cette phase d'analyse et de conception, le périmètre fonctionnel est clairement délimité autour de deux espaces sécurisés et le modèle de données NoSQL s'articule autour de neuf collections complémentaires. Le chapitre suivant approfondit l'architecture technique mise en place au cœur de MongoDB afin de garantir simultanément l'unicité et le secret absolu du vote.

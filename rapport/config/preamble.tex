@@ -1,0 +1,207 @@
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\frenchbsetup{StandardLists=true}
+\usepackage{enumitem}
+\setlist[itemize]{label=\textbullet}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{upquote}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{pdflscape}
+\usepackage{tikz}
+\usetikzlibrary{babel,arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\usepackage{caption}
+\usepackage{chngcntr}
+\counterwithout{figure}{chapter}
+\counterwithout{table}{chapter}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{images/}}
+
+\setlength{\headheight}{15pt}
+\setstretch{1.15}
+\setlength{\parskip}{5pt}
+\widowpenalty=10000
+\clubpenalty=10000
+\emergencystretch=2em
+
+\definecolor{ink}{RGB}{35,35,35}
+\definecolor{emsigray}{RGB}{88,90,94}
+\definecolor{greyline}{RGB}{120,120,120}
+\definecolor{codebg}{RGB}{242,245,243}
+\definecolor{clientbg}{RGB}{232,243,237}
+\definecolor{clientbd}{RGB}{0,122,61}
+\definecolor{providerbg}{RGB}{240,241,243}
+\definecolor{providerbd}{RGB}{120,124,130}
+\definecolor{accentblue}{RGB}{55,75,95}
+\definecolor{emsigreen}{RGB}{0,122,61}
+\definecolor{accentteal}{RGB}{0,122,61}
+\definecolor{accentamber}{RGB}{88,90,94}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{emsigray}\nouppercase{\leftmark}}
+\fancyhead[R]{\footnotesize\color{emsigray} Bases de Données NoSQL \textbar{} 4IIR}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\lstdefinelanguage{JavaScript}{
+  keywords={const, let, var, async, await, function, return, if, else, try, catch, throw, import, export, from, new, true, false, null},
+  sensitive=true,
+  comment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  string=[b]",
+  morestring=[b]'
+}
+
+\lstdefinelanguage{JSON}{
+  keywords={true, false, null},
+  sensitive=true,
+  string=[b]",
+  morestring=[b]'
+}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize\color{ink},
+  keywordstyle=\color{emsigreen}\bfseries,
+  stringstyle=\color{accentblue},
+  commentstyle=\color{emsigray}\itshape,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  framerule=0.6pt,
+  rulecolor=\color{providerbd},
+  framexleftmargin=6pt,
+  framexrightmargin=6pt,
+  framextopmargin=4pt,
+  framexbottommargin=4pt,
+  numbers=left,
+  numberstyle=\tiny\color{emsigray},
+  numbersep=8pt,
+  xleftmargin=18pt,
+  xrightmargin=4pt,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=flexible,
+  keepspaces=true,
+  showspaces=false,
+  showstringspaces=false,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {ç}{{\c{c}}}1 {ù}{{\`u}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {û}{{\^u}}1 {ë}{{\"{e}}}1 {ï}{{\"{i}}}1 {ü}{{\"{u}}1 {É}{{\'E}}1 {È}{{\`E}}1 {À}{{\`A}}1 {Ê}{{\^E}}1
+}
+
+\AtBeginDocument{\counterwithout{lstlisting}{chapter}}
+
+% Cadre vide pour capture d'ecran a inserer plus tard
+\newcommand{\capture}[2][5cm]{%
+  \begin{center}
+  \fbox{\parbox[c][#1][c]{0.9\textwidth}{\centering\itshape\small
+  [Emplacement de capture d'écran]\\[4pt]\upshape #2}}
+  \end{center}}
+
+% Charge automatiquement images/<nom>.png (.jpg/.jpeg), sinon affiche un cadre d'attente
+\newcommand{\captureimg}[3][5cm]{%
+  \begin{center}
+  \IfFileExists{images/#2.png}{%
+    \setlength{\fboxsep}{2pt}\fcolorbox{providerbd}{white}{%
+      \includegraphics[width=0.95\textwidth,height=10.5cm,keepaspectratio]{#2.png}}%
+  }{%
+    \IfFileExists{images/#2.jpg}{%
+      \setlength{\fboxsep}{2pt}\fcolorbox{providerbd}{white}{%
+        \includegraphics[width=0.95\textwidth,height=10.5cm,keepaspectratio]{#2.jpg}}%
+    }{%
+      \IfFileExists{images/#2.jpeg}{%
+        \setlength{\fboxsep}{2pt}\fcolorbox{providerbd}{white}{%
+          \includegraphics[width=0.95\textwidth,height=10.5cm,keepaspectratio]{#2.jpeg}}%
+      }{%
+        \fbox{\parbox[c][#1][c]{0.9\textwidth}{\centering\itshape\small
+        [Capture attendue : \texttt{images/#2.png}]\\[4pt]\upshape #3}}%
+      }%
+    }%
+  }%
+  \end{center}}
+
+% Page paysage dediee pour une capture d'ecran (1 image + legende + recap par page)
+\newcommand{\capturepage}[5]{%
+  \begin{landscape}
+  \thispagestyle{plain}
+  \vspace*{\fill}
+  \begingroup\centering
+  \IfFileExists{images/#1.png}{%
+    \setlength{\fboxsep}{2pt}\fcolorbox{providerbd}{white}{%
+      \includegraphics[width=0.94\linewidth,height=0.68\textheight,keepaspectratio]{#1.png}}%
+  }{%
+    \IfFileExists{images/#1.jpg}{%
+      \setlength{\fboxsep}{2pt}\fcolorbox{providerbd}{white}{%
+        \includegraphics[width=0.94\linewidth,height=0.68\textheight,keepaspectratio]{#1.jpg}}%
+    }{%
+      \IfFileExists{images/#1.jpeg}{%
+        \setlength{\fboxsep}{2pt}\fcolorbox{providerbd}{white}{%
+          \includegraphics[width=0.94\linewidth,height=0.68\textheight,keepaspectratio]{#1.jpeg}}%
+      }{%
+        \fbox{\parbox[c][8.5cm][c]{0.85\linewidth}{\centering\itshape\small
+        [Capture attendue : \texttt{images/#1.png}]\\[4pt]\upshape #2}}%
+      }%
+    }%
+  }%
+  \par\vspace{5pt}
+  \captionof{figure}{#3}
+  \label{#4}
+  \par\vspace{6pt}
+  \noindent\begin{minipage}{0.9\linewidth}
+  \small\color{ink} #5
+  \end{minipage}
+  \endgroup
+  \vspace*{\fill}
+  \end{landscape}}
+
+\addto\captionsfrench{\renewcommand{\bibname}{Webographie}}
+
+\captionsetup{labelfont={bf,color=emsigreen},labelsep=colon,font=small}
+
+% Types de colonnes et reglages propres pour les tableaux
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{B}[1]{>{\raggedright\arraybackslash\bfseries}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\setlength{\aboverulesep}{0pt}
+\setlength{\belowrulesep}{0pt}
+\setlength{\extrarowheight}{2pt}
+
+% Style des titres de chapitres et sections (hierarchie nette, DA vert EMSI / anthracite)
+\titleformat{\chapter}[display]
+  {\normalfont}
+  {\normalsize\bfseries\color{emsigreen}\chaptertitlename\ \thechapter}
+  {0pt}
+  {\Large\bfseries\color{ink}\raggedright}
+  [\vspace{5pt}{\color{emsigreen}\titlerule[1pt]}]
+
+\titleformat{name=\chapter,numberless}[display]
+  {\normalfont}
+  {}
+  {0pt}
+  {\Large\bfseries\color{ink}\raggedright}
+  [\vspace{5pt}{\color{emsigreen}\titlerule[1pt]}]
+
+\titleformat{\section}
+  {\large\bfseries\color{ink}}
+  {\thesection}
+  {0.8em}
+  {}
+
+\titleformat{\subsection}
+  {\normalsize\bfseries\color{emsigray}}
+  {\thesubsection}
+  {0.8em}
+  {}
+
+\titlespacing*{\chapter}{0pt}{0pt}{16pt}
+\titlespacing*{name=\chapter,numberless}{0pt}{0pt}{16pt}

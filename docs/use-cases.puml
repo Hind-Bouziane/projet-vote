@@ -1,56 +1,54 @@
 @startuml
 left to right direction
 skinparam actorStyle awesome
-skinparam packageStyle rectangle
-skinparam shadowing false
 skinparam roundcorner 8
+skinparam shadowing false
 
-actor "Étudiant EMSI" as Student #E8F5E9
-actor "Administrateur" as Admin #E3F2FD
+actor "Étudiant EMSI" as E
+actor "Administrateur" as A
 
-rectangle "Système de Vote en Ligne EMSI" {
+rectangle "Plateforme de Vote et d'Évaluation EMSI" {
+  
+  ' Actions communes
+  usecase "S'authentifier\n(Matricule + Mot de passe)" as UC1
+  usecase "Changer son mot de passe initial\n(Obligatoire à la 1ère connexion)" as UC2
+  usecase "Modifier son mot de passe\ndans Mon Profil" as UC3
+  usecase "Se déconnecter" as UC4
 
-  ' Authentification & Profil
-  usecase "S'authentifier (Matricule + MDP)" as UC_Login
-  usecase "Changer le mot de passe initial\n(Obligatoire à la 1ère connexion)" as UC_ChangePwd
-  usecase "Se déconnecter" as UC_Logout
+  ' Actions Étudiant
+  usecase "Consulter les scrutins ouverts\nselon son profil académique" as UC5
+  usecase "Voter de manière unique et anonyme\n(Confirmation explicite)" as UC6
+  usecase "Évaluer ses enseignants\n(Échelle de 1 à 5 + commentaire)" as UC7
 
-  ' Espace Étudiant
-  usecase "Consulter les scrutins éligibles\n(selon filière & classe)" as UC_ViewElections
-  usecase "Voter pour un candidat\n(Vote unique & anonyme)" as UC_Vote
-  usecase "Vérifier la non-duplication\ndu vote (Index Unique)" as UC_CheckVoter
-  usecase "Consulter les résultats publiés" as UC_ViewResults
-
-  ' Espace Administrateur
-  usecase "Gérer les étudiants" as UC_ManageUsers
-  usecase "Importer les étudiants par fichier CSV" as UC_ImportCSV
-  usecase "Gérer les scrutins\n(Créer, Ouvrir, Clore)" as UC_ManageElections
-  usecase "Gérer les candidats" as UC_ManageCandidates
-  usecase "Suivre le taux de participation\nen temps réel" as UC_TrackParticipation
-  usecase "Publier les résultats du scrutin" as UC_PublishResults
-  usecase "Consulter le journal d'audit" as UC_AuditLogs
+  ' Actions Administrateur
+  usecase "Consulter le tableau de bord analytique\n(Répartition Campus & Filière)" as UC8
+  usecase "Gérer les étudiants\n(Ajout auto, Filtres, Reset MDP)" as UC9
+  usecase "Importer les étudiants par CSV\net exporter les accès initiaux" as UC10
+  usecase "Gérer les scrutins et candidats\n(Dates & Ciblage combinable)" as UC11
+  usecase "Consulter le dépouillement temps réel\net exporter le PV (CSV)" as UC12
+  usecase "Gérer les évaluations pédagogiques\net exporter les bilans (CSV)" as UC13
+  usecase "Consulter le journal d'audit" as UC14
 }
 
-' Relations Étudiant
-Student --> UC_Login
-Student --> UC_Logout
-Student --> UC_ViewElections
-Student --> UC_Vote
-Student --> UC_ViewResults
+' Liaisons Étudiant
+E --> UC1
+E --> UC2
+E --> UC3
+E --> UC4
+E --> UC5
+E --> UC6
+E --> UC7
 
-' Relations Admin
-Admin --> UC_Login
-Admin --> UC_Logout
-Admin --> UC_ManageUsers
-Admin --> UC_ManageElections
-Admin --> UC_ManageCandidates
-Admin --> UC_TrackParticipation
-Admin --> UC_PublishResults
-Admin --> UC_AuditLogs
-
-' Inclusions et Extensions
-UC_Login <.. UC_ChangePwd : <<extend>>\n(si mustChangePassword == true)
-UC_ManageUsers <.. UC_ImportCSV : <<extend>>
-UC_Vote ..> UC_CheckVoter : <<include>>
+' Liaisons Admin
+A --> UC1
+A --> UC2
+A --> UC4
+A --> UC8
+A --> UC9
+A --> UC10
+A --> UC11
+A --> UC12
+A --> UC13
+A --> UC14
 
 @enduml

@@ -1,35 +1,37 @@
 \documentclass[12pt,a4paper,oneside]{report}
 
-% Chargement de la configuration et des packages
-\input{config/packages}
+\input{config/preamble}
 
 \begin{document}
 
-% Page de garde
-\input{pages/page_garde}
+%====================== PAGE DE GARDE ======================
+\input{frontmatter/titlepage}
 
-% Numérotation romaine pour les pages préliminaires
 \pagenumbering{roman}
-\setcounter{page}{1}
 
-\input{pages/remerciements}
+%====================== PRELIMINAIRES ======================
+\input{frontmatter/remerciements}
+\input{frontmatter/resume}
+\input{frontmatter/abstract}
+
+%====================== TABLES ======================
 \tableofcontents
 \listoffigures
 \listoftables
-\input{pages/glossaire}
 
 \clearpage
-
-% Numérotation arabe pour le corps du rapport
 \pagenumbering{arabic}
 \setcounter{page}{1}
 
-% Chapitres
-\input{chapitres/chap1_introduction}
-\input{chapitres/chap2_conception}
-\input{chapitres/chap3_architecture_nosql}
-\input{chapitres/chap4_realisation}
-\input{chapitres/chap5_tests_compass}
-\input{chapitres/conclusion}
+%====================== CORPS DU RAPPORT ======================
+\input{chapters/00_introduction}
+\input{chapters/01_etude_conception}
+\input{chapters/02_architecture_nosql}
+\input{chapters/03_mise_en_oeuvre}
+\input{chapters/04_tests_compass}
+\input{chapters/05_conclusion}
+
+%====================== WEBOGRAPHIE ======================
+\input{backmatter/webographie}
 
 \end{document}
