@@ -1,33 +1,35 @@
-\chapter{Introduction générale}
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
+\markboth{Introduction générale}{Introduction générale}
 
-\section{Contexte du projet}
+\section*{Contexte du projet}
 L'évolution rapide des technologies numériques transforme en profondeur le fonctionnement des établissements d'enseignement supérieur, tant sur le plan administratif que dans l'animation de la vie étudiante et le suivi de la qualité pédagogique. Au sein de l'\textbf{École Marocaine des Sciences de l'Ingénieur (EMSI)}, qui regroupe plusieurs milliers d'étudiants répartis sur quatre campus nationaux (Rabat, Casablanca, Marrakech et Tanger) et huit filières d'ingénierie, l'organisation des consultations académiques constitue un défi logistique majeur.
 
 Qu'il s'agisse d'élire le Bureau des Étudiants (BDE), de désigner les délégués de filière ou de groupe, ou encore de recueillir l'avis des promotions sur les enseignements dispensés à travers des évaluations pédagogiques, le recours aux procédés traditionnels sur papier montre rapidement ses limites : impression des bulletins, coordination simultanée sur plusieurs villes, contrôle manuel des listes d'émargement et dépouillement fastidieux.
 
-\section{Problématique}
+\section*{Problématique}
 L'utilisation de formulaires en ligne génériques ne permet pas de répondre aux exigences d'un scrutin universitaire fiable pour deux raisons majeures :
 \begin{itemize}
     \item \textbf{Absence d'annuaire académique fermé :} ces outils ne reposent pas sur un référentiel étudiant vérifié, ce qui complique l'authentification nominative par matricule et le ciblage précis d'un campus, d'une filière, d'une classe ou d'un groupe.
-    \item \textbf{Risque sur le secret du vote :} la majorité des formulaires conservent un lien direct entre l'identité du répondant et son choix, compromettant la confidentialité. Un système électoral crédible doit garantir qu'aucun tiers — pas même un administrateur — ne puisse relier un bulletin à son auteur, tout en empêchant absolument le double vote.
+    \item \textbf{Risque sur le secret du vote :} la majorité des formulaires conservent un lien direct entre l'identité du répondant et son choix, compromettant la confidentialité. Un système électoral crédible doit garantir qu'aucun tiers - pas même un administrateur - ne puisse relier un bulletin à son auteur, tout en empêchant absolument le double vote.
 \end{itemize}
 
-\section{Objectifs et solution proposée}
-Réalisé dans le cadre du module \og Bases de Données NoSQL\fg{}, ce projet vise à concevoir et déployer une plateforme web complète de vote électronique et d'évaluation pédagogique dédiée à l'EMSI.
+\section*{Objectifs et solution proposée}
+Réalisé dans le cadre du module \og Bases de Données NoSQL\fg{}~\cite{cours}, ce projet vise à concevoir et déployer une plateforme web complète de vote électronique et d'évaluation pédagogique dédiée à l'EMSI.
 
-La solution s'appuie sur la stack \textbf{MERN} (\textit{MongoDB, Express.js, React, Node.js}) et met l'accent sur les mécanismes avancés de \textbf{MongoDB} et \textbf{MongoDB Compass} :
+La solution s'appuie sur la stack \textbf{MERN} (\textit{MongoDB, Express.js, React, Node.js}) et met l'accent sur les mécanismes avancés de \textbf{MongoDB}~\cite{mongodb} et \textbf{MongoDB Compass}~\cite{compass} :
 \begin{itemize}
     \item \textbf{Cloisonnement des espaces :} un espace étudiant de type ENT (vote unique, évaluations sur une échelle de 1 à 5) et un espace administrateur (import CSV, gestion des scrutins, résultats agrégés).
     \item \textbf{Anonymat sans transaction distribuée :} séparation stricte entre la feuille d'émargement (\texttt{voters}) et l'urne anonyme (\texttt{votes}), protégée par des index uniques composés et une compensation applicative en mode \textit{standalone}.
     \item \textbf{Gouvernance des données NoSQL :} validateurs natifs \texttt{\$jsonSchema} visibles dans Compass et pipelines d'agrégation pour le dépouillement en temps réel.
 \end{itemize}
 
-\section{Organisation du rapport}
+\section*{Organisation du rapport}
 Le présent rapport est structuré autour des chapitres suivants :
 \begin{itemize}
-    \item \textbf{Chapitre 2 — Étude et conception :} analyse fonctionnelle, justification du modèle NoSQL, description des neuf collections de la base \texttt{vote\_emsi} et diagrammes UML.
-    \item \textbf{Chapitre 3 — Architecture NoSQL et sécurité du vote :} patron de vote secret sans transaction, stratégie d'indexation, validateurs \texttt{\$jsonSchema} et pipelines d'agrégation.
-    \item \textbf{Chapitre 4 — Mise en œuvre technique :} implémentation de l'API sécurisée Express/Mongoose et des interfaces React pour l'étudiant et l'administrateur.
-    \item \textbf{Chapitre 5 — Tests et validation sous MongoDB Compass :} résultats des tests automatisés et guide de vérification pratique dans Compass.
-    \item \textbf{Chapitre 6 — Conclusion et perspectives :} bilan du projet et pistes d'évolution vers un \textit{Replica Set} en production.
+    \item \textbf{Chapitre 1 - Étude et conception :} analyse fonctionnelle, justification du modèle NoSQL, description des neuf collections de la base \texttt{vote\_emsi} et diagrammes UML.
+    \item \textbf{Chapitre 2 - Architecture NoSQL et sécurité du vote :} patron de vote secret sans transaction, stratégie d'indexation, validateurs \texttt{\$jsonSchema} et pipelines d'agrégation.
+    \item \textbf{Chapitre 3 - Mise en œuvre technique :} implémentation de l'API sécurisée Express/Mongoose et des interfaces React pour l'étudiant et l'administrateur.
+    \item \textbf{Chapitre 4 - Tests et validation sous MongoDB Compass :} résultats des tests automatisés et guide de vérification pratique dans Compass.
+    \item \textbf{Conclusion générale et perspectives :} bilan du projet et pistes d'évolution vers un \textit{Replica Set} en production.
 \end{itemize}

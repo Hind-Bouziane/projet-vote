@@ -6,7 +6,7 @@ This report presents our work in the ``NoSQL Databases'' course on the design an
 
 First, we define the functional requirements of a closed academic voting system: strict authentication via campus student ID (e.g. \texttt{R-2026-0001}), mandatory initial password change, bulk CSV student import, multi-criteria eligibility targeting (campus, major, class, and group), and anonymous course evaluations on a 1-to-5 scale.
 
-Second, we detail the NoSQL architecture built on standalone \textbf{MongoDB} and \textbf{MongoDB Compass}. To enforce both one-vote-per-student integrity and absolute ballot secrecy without multi-document transactions, participation records (\texttt{voters}) protected by a compound unique index are strictly decoupled from anonymous ballots (\texttt{votes}), backed by an application-level compensation mechanism. Native \texttt{\$jsonSchema} validators and aggregation pipelines ensure engine-level integrity and real-time tallying.
+Second, we detail the NoSQL architecture built on standalone \textbf{MongoDB} and \textbf{MongoDB Compass}. To enforce one-vote-per-student integrity with no direct link between a student and their ballot without multi-document transactions, participation records (\texttt{voters}) protected by a compound unique index are decoupled from anonymous ballots (\texttt{votes}) lacking both user identifiers and timestamps, backed by an application-level compensation mechanism. Native \texttt{\$jsonSchema} validators and aggregation pipelines ensure engine-level integrity and real-time tallying.
 
 Finally, we cover the full-stack \textbf{MERN} implementation (Mongoose, Express.js, React, Node.js), automated integration testing (\texttt{9/9} passing), and verification inside MongoDB Compass.
 

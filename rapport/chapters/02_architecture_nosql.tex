@@ -7,15 +7,15 @@ Ce chapitre détaille les mécanismes avancés mis en œuvre au niveau de la bas
 En environnement de développement local, une instance MongoDB configurée en mode \textit{standalone} (nœud unique sans Replica Set) ne supporte pas les transactions multi-documents ACID (\texttt{session.startTransaction()}). Or, un système de vote électronique exige simultanément deux propriétés a priori contradictoires :
 \begin{enumerate}[leftmargin=*]
   \item \textbf{Savoir qui a voté} pour interdire qu'un étudiant vote deux fois au même scrutin.
-  \item \textbf{Ignorer pour qui il a voté} afin de garantir le secret absolu du scrutin.
+  \item \textbf{Ignorer pour qui il a voté} afin qu'il n'existe aucun lien direct entre l'étudiant et son bulletin.
 \end{enumerate}
 
 Pour résoudre ce problème sans transaction distribuée, nous avons mis en place une architecture en \textbf{deux collections indépendantes} couplée à un \textbf{pattern de compensation applicative} :
 
 \begin{enumerate}[leftmargin=*]
-  \item \textbf{Étape 1 -- Enregistrement de l'émargement (\texttt{voters})} : avant d'enregistrer le choix du candidat, le contrôleur insère le document \texttt{\{ electionId, userId \}} dans la collection \texttt{voters}. Grâce à l'index composé unique \texttt{\{ electionId: 1, userId: 1 \}}, toute seconde tentative d'un même étudiant est immédiatement rejetée par le moteur MongoDB avec le code d'erreur \texttt{E11000}, traduit en réponse HTTP \texttt{409 Conflict}.
-  \item \textbf{Étape 2 -- Enregistrement du bulletin (\texttt{votes})} : une fois l'émargement validé, le serveur insère le document \texttt{\{ electionId, candidateId, createdAt \}} dans la collection \texttt{votes}. Cette collection ne contient \textbf{jamais} le champ \texttt{userId}, rendant toute corrélation entre votant et candidat impossible.
-  \item \textbf{Étape 3 -- Compensation en cas d'échec} : si l'insertion dans \texttt{votes} échoue (par exemple suite à une erreur réseau ou de validation), le serveur supprime immédiatement le document créé à l'étape 1 dans \texttt{voters}. L'étudiant n'est donc pas bloqué et la base reste cohérente.
+  \item \textbf{Étape 1 - Enregistrement de l'émargement (\texttt{voters})} : avant d'enregistrer le choix du candidat, le contrôleur insère le document \texttt{\{ electionId, userId \}} dans la collection \texttt{voters}. Grâce à l'index composé unique \texttt{\{ electionId: 1, userId: 1 \}}, toute seconde tentative d'un même étudiant est immédiatement rejetée par le moteur MongoDB avec le code d'erreur \texttt{E11000}, traduit en réponse HTTP \texttt{409 Conflict}.
+  \item \textbf{Étape 2 - Enregistrement du bulletin (\texttt{votes})} : une fois l'émargement validé, le serveur insère le document \texttt{\{ electionId, candidateId \}} dans la collection \texttt{votes}. Cette collection ne contient \textbf{ni \texttt{userId} ni \texttt{createdAt}}, et génère un \texttt{\_id} aléatoire de 12 octets (\texttt{crypto.randomBytes}) sans horodatage afin d'empêcher tout rapprochement temporel avec \texttt{voters}.
+  \item \textbf{Étape 3 - Compensation en cas d'échec} : si l'insertion dans \texttt{votes} échoue (par exemple suite à une erreur de validation), le serveur supprime immédiatement le document créé à l'étape 1 dans \texttt{voters}. \textit{Limite connue :} en cas d'arrêt brutal du serveur entre ces deux insertions, l'étudiant resterait marqué dans \texttt{voters} sans bulletin enregistré ; seule une transaction ACID sur \textit{Replica Set} élimine totalement ce risque.
 \end{enumerate}
 
 \begin{figure}[H]
@@ -44,7 +44,7 @@ Pour résoudre ce problème sans transaction distribuée, nous avons mis en plac
 
 \noindent\textbf{\color{emsigreen}Interprétation :} La figure~\ref{fig:votesecret} synthétise ce mécanisme de sécurité. L'ordre strict des opérations garantit qu'un bulletin anonyme n'est jamais enregistré sans vérification préalable de l'unicité dans \texttt{voters}, tout en évitant qu'un échec technique à l'étape 2 ne prive l'étudiant de son droit de vote.
 
-\begin{lstlisting}[language=JavaScript,caption={Enregistrement du vote secret avec compensation}]
+\begin{codebox}[language=JavaScript]{Enregistrement du vote secret avec compensation}
 // Etape 1 : Emargement (index unique { electionId, userId })
 let voter;
 try {
@@ -72,7 +72,7 @@ try {
   await Voter.deleteOne({ _id: voter._id });
   throw voteError;
 }
-\end{lstlisting}
+\end{codebox}
 
 Ce même patron architectural est réutilisé à l'identique pour le module d'évaluation pédagogique entre les collections \texttt{evaluationvoters} et \texttt{evaluationresponses}.
 
@@ -81,8 +81,6 @@ En NoSQL, la performance en lecture et l'application de contraintes d'unicité r
 
 \begin{table}[H]
   \centering
-  \caption{Index créés dans MongoDB pour l'unicité et la performance}
-  \label{tab:indexes}
   \begin{tabularx}{\textwidth}{>{\ttfamily}L{3.5cm} >{\ttfamily}L{4.4cm} c Y}
     \toprule
     \rowcolor{providerbg}
@@ -92,18 +90,24 @@ En NoSQL, la performance en lecture et l'application de contraintes d'unicité r
     voters & \{ electionId: 1, userId: 1 \} & Oui & Garantit l'unicité du vote par étudiant et par scrutin au niveau moteur. \\
     evaluationvoters & \{ evaluationId: 1, userId: 1 \} & Oui & Garantit l'unicité de l'évaluation par étudiant et par module. \\
     elections & \{ statut: 1 \} & Non & Filtre instantanément les scrutins au statut \texttt{ouvert} pour l'espace étudiant. \\
-    votes & \{ electionId: 1, candidateId: 1 \} & Non & Index composé accélérant le regroupement (\texttt{\$group}) lors du dépouillement. \\
+    votes & \{ electionId: 1 \} & Non & Filtre rapidement les bulletins d'un scrutin donné. \\
+    votes & \{ candidateId: 1 \} & Non & Accélère le décompte par candidat. \\
+    votes & \{ electionId: 1, candidateId: 1 \} & Non & Index composé optimisant le regroupement (\texttt{\$group}) lors du dépouillement. \\
     auditlogs & \{ createdAt: 1 \} & Non & Optimise le tri chronologique des 50 dernières actions système. \\
     \bottomrule
   \end{tabularx}
+  \caption{Index créés dans MongoDB (en plus de l'index automatique \texttt{\_id\_} sur chaque collection)}
+  \label{tab:indexes}
 \end{table}
 
+\noindent\textbf{\color{emsigreen}Interprétation :} Le tableau~\ref{tab:indexes} montre le double rôle des index dans notre architecture : d'une part, les index uniques (\texttt{users}, \texttt{voters}, \texttt{evaluationvoters}) assurent le respect des règles d'intégrité directement dans MongoDB ; d'autre part, les index simples et composés optimisent les requêtes fréquentes de filtrage, de dépouillement et d'audit.
+
 \section{Validation native côté moteur (\texttt{\$jsonSchema})}
-Bien que MongoDB soit orienté documents sans schéma rigide par défaut, il est recommandé en production de protéger l'intégrité des collections au niveau du moteur de base de données lui-même. Au démarrage du serveur (\texttt{backend/src/config/db.js}), notre application exécute les commandes \texttt{createCollection} ou \texttt{collMod} afin d'attacher des validateurs \texttt{\$jsonSchema} aux collections \texttt{users}, \texttt{elections} et \texttt{votes} (avec \texttt{validationLevel: "moderate"} et \texttt{validationAction: "error"}).
+Bien que MongoDB soit orienté documents sans schéma rigide par défaut, il est recommandé en production de protéger l'intégrité des collections au niveau du moteur de base de données lui-même. Au démarrage du serveur (\texttt{backend/src/config/db.js}), notre application exécute les commandes \texttt{createCollection} ou \texttt{collMod} afin d'attacher des validateurs \texttt{\$jsonSchema}~\cite{jsonschema} aux collections \texttt{users}, \texttt{elections} et \texttt{votes} (avec \texttt{validationLevel: "moderate"} et \texttt{validationAction: "error"}).
 
 Ainsi, même si un document est inséré manuellement depuis MongoDB Compass ou un script externe en contournant l'API Node.js, MongoDB rejette toute donnée ne respectant pas les types BSON ou les énumérations attendues (\texttt{admin}/\texttt{student}, \texttt{brouillon}/\texttt{ouvert}/\texttt{clos}).
 
-\begin{lstlisting}[language=JSON,caption={Validateur \texttt{\$jsonSchema} appliqué à la collection \texttt{votes}}]
+\begin{codebox}[language=JSON]{Validateur \texttt{\$jsonSchema} appliqué à la collection \texttt{votes}}
 {
   "$jsonSchema": {
     "bsonType": "object",
@@ -115,16 +119,15 @@ Ainsi, même si un document est inséré manuellement depuis MongoDB Compass ou 
       },
       "candidateId": {
         "bsonType": "objectId",
-        "description": "Identifiant du candidat choisi (requis)"
-      },
-      "createdAt": { "bsonType": "date" }
+        "description": "Identifiant du candidat (requis)"
+      }
     }
   }
 }
-\end{lstlisting}
+\end{codebox}
 
 \section{Pipelines d'agrégation MongoDB}
-Plutôt que de charger l'ensemble des documents en mémoire côté Node.js, tous les calculs analytiques sont délégués au moteur d'agrégation MongoDB. Quatre pipelines principaux sont utilisés dans l'application et documentés dans \texttt{docs/pipelines.md} pour une exécution directe dans Compass :
+Plutôt que de charger l'ensemble des documents en mémoire côté Node.js, tous les calculs analytiques sont délégués au moteur d'agrégation MongoDB~\cite{aggregation}. Quatre pipelines principaux sont utilisés dans l'application et documentés dans \texttt{docs/pipelines.md} pour une exécution directe dans Compass :
 
 \begin{enumerate}[leftmargin=*]
   \item \textbf{Dépouillement des scrutins} : filtre les bulletins d'un scrutin (\texttt{\$match}), regroupe par candidat (\texttt{\$group} avec \texttt{\$sum: 1}), réalise une jointure vers \texttt{candidates} (\texttt{\$lookup}) et trie par ordre décroissant.
@@ -133,7 +136,7 @@ Plutôt que de charger l'ensemble des documents en mémoire côté Node.js, tous
   \item \textbf{Répartition démographique des étudiants} : extrait le code campus depuis le matricule (\texttt{\$split}) puis agrège les effectifs par campus et par filière pour le tableau de bord administrateur.
 \end{enumerate}
 
-\begin{lstlisting}[language=JSON,caption={Pipeline d'agrégation des évaluations pédagogiques (\texttt{evaluationresponses})}]
+\begin{codebox}[language=JSON]{Pipeline d'agrégation des évaluations pédagogiques (\texttt{evaluationresponses})}
 [
   { "$unwind": "$notes" },
   {
@@ -155,7 +158,7 @@ Plutôt que de charger l'ensemble des documents en mémoire côté Node.js, tous
     }
   }
 ]
-\end{lstlisting}
+\end{codebox}
 
 \section*{Conclusion}
 L'architecture NoSQL ainsi conçue démontre qu'il est possible de garantir un haut niveau d'intégrité, d'unicité et de confidentialité sous MongoDB en mode \textit{standalone}. En combinant le découplage des collections, les index uniques composés, la validation \texttt{\$jsonSchema} et les pipelines d'agrégation, la logique métier critique est directement sécurisée au niveau du moteur de base de données. Le chapitre suivant présente l'implémentation applicative de cette architecture.

@@ -105,8 +105,7 @@ export async function getEvaluationResults(req, res, next) {
         },
       ]),
       EvaluationResponse.find({ evaluationId: evalObjId, commentaire: { $ne: '' } })
-        .select('commentaire createdAt')
-        .sort({ createdAt: -1 })
+        .select('commentaire -_id')
         .limit(30)
         .lean(),
       EvaluationVoter.countDocuments({ evaluationId: evalObjId }),

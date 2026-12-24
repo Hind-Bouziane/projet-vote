@@ -1,11 +1,17 @@
 import mongoose from 'mongoose';
+import crypto from 'crypto';
 
 /**
  * Réponses anonymes d'évaluation pédagogique (échelles de 1 à 5).
- * Ne contient JAMAIS le userId de l'étudiant pour garantir l'anonymat.
+ * Ne contient JAMAIS le userId ni createdAt, et utilise un _id aléatoire sans horodatage
+ * pour empêcher tout rapprochement temporel avec evaluationvoters.
  */
 const evaluationResponseSchema = new mongoose.Schema(
   {
+    _id: {
+      type: mongoose.Schema.Types.ObjectId,
+      default: () => new mongoose.Types.ObjectId(crypto.randomBytes(12)),
+    },
     evaluationId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Evaluation',
@@ -22,10 +28,6 @@ const evaluationResponseSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: '',
-    },
-    createdAt: {
-      type: Date,
-      default: Date.now,
     },
   },
   { timestamps: false }

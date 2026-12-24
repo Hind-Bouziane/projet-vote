@@ -104,9 +104,6 @@ export const voteJsonSchema = {
       candidateId: {
         bsonType: 'objectId',
         description: 'Identifiant du candidat choisi (requis)'
-      },
-      createdAt: {
-        bsonType: 'date'
       }
     }
   }

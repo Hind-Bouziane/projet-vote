@@ -12,6 +12,8 @@
 \usepackage{tabularx}
 \usepackage{array}
 \usepackage{listings}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,listings,breakable}
 \usepackage{upquote}
 \usepackage{fancyhdr}
 \usepackage{setspace}
@@ -39,7 +41,11 @@
 \definecolor{ink}{RGB}{35,35,35}
 \definecolor{emsigray}{RGB}{88,90,94}
 \definecolor{greyline}{RGB}{120,120,120}
-\definecolor{codebg}{RGB}{242,245,243}
+\definecolor{codebg}{RGB}{24,27,32}
+\definecolor{codetext}{RGB}{235,239,245}
+\definecolor{codekw}{RGB}{74,222,128}
+\definecolor{codestr}{RGB}{250,204,21}
+\definecolor{codecmt}{RGB}{148,163,184}
 \definecolor{clientbg}{RGB}{232,243,237}
 \definecolor{clientbd}{RGB}{0,122,61}
 \definecolor{providerbg}{RGB}{240,241,243}
@@ -72,31 +78,41 @@
   morestring=[b]'
 }
 
-\lstset{
-  basicstyle=\ttfamily\footnotesize\color{ink},
-  keywordstyle=\color{emsigreen}\bfseries,
-  stringstyle=\color{accentblue},
-  commentstyle=\color{emsigray}\itshape,
-  backgroundcolor=\color{codebg},
-  frame=single,
-  framerule=0.6pt,
-  rulecolor=\color{providerbd},
-  framexleftmargin=6pt,
-  framexrightmargin=6pt,
-  framextopmargin=4pt,
-  framexbottommargin=4pt,
+\lstdefinestyle{darkcode}{
+  basicstyle=\ttfamily\scriptsize\color{codetext},
+  keywordstyle=\color{codekw}\bfseries,
+  stringstyle=\color{codestr},
+  commentstyle=\color{codecmt}\itshape,
   numbers=left,
-  numberstyle=\tiny\color{emsigray},
+  numberstyle=\tiny\color{codecmt},
   numbersep=8pt,
-  xleftmargin=18pt,
-  xrightmargin=4pt,
+  xleftmargin=14pt,
   breaklines=true,
   breakatwhitespace=true,
   columns=flexible,
-  keepspaces=true,
   showspaces=false,
   showstringspaces=false,
-  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {ç}{{\c{c}}}1 {ù}{{\`u}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {û}{{\^u}}1 {ë}{{\"{e}}}1 {ï}{{\"{i}}}1 {ü}{{\"{u}}1 {É}{{\'E}}1 {È}{{\`E}}1 {À}{{\`A}}1 {Ê}{{\^E}}1
+  showtabs=false,
+  literate={"}{{\textquotedbl}}1 {é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {ç}{{\c{c}}}1 {ù}{{\`u}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {û}{{\^u}}1 {ë}{{\"{e}}}1 {ï}{{\"{i}}}1 {ü}{{\"{u}}1 {É}{{\'E}}1 {È}{{\`E}}1 {À}{{\`A}}1 {Ê}{{\^E}}1
+}
+
+\lstset{style=darkcode}
+
+\newtcblisting{codebox}[2][]{
+  enhanced,
+  breakable,
+  colback=codebg,
+  colupper=codetext,
+  colframe=emsigreen,
+  arc=3pt,
+  boxrule=0.8pt,
+  left=12pt,
+  right=8pt,
+  top=5pt,
+  bottom=5pt,
+  listing only,
+  listing options={style=darkcode,#1,showstringspaces=false,showspaces=false,showtabs=false},,
+  after={\par\vspace{-4pt}\captionof{lstlisting}{#2}\vspace{6pt}}
 }
 
 \AtBeginDocument{\counterwithout{lstlisting}{chapter}}
@@ -124,7 +140,7 @@
           \includegraphics[width=0.95\textwidth,height=10.5cm,keepaspectratio]{#2.jpeg}}%
       }{%
         \fbox{\parbox[c][#1][c]{0.9\textwidth}{\centering\itshape\small
-        [Capture attendue : \texttt{images/#2.png}]\\[4pt]\upshape #3}}%
+        [Capture attendue : \nolinkurl{images/#2.png}]\\[4pt]\upshape #3}}%
       }%
     }%
   }%
@@ -149,7 +165,7 @@
           \includegraphics[width=0.94\linewidth,height=0.68\textheight,keepaspectratio]{#1.jpeg}}%
       }{%
         \fbox{\parbox[c][8.5cm][c]{0.85\linewidth}{\centering\itshape\small
-        [Capture attendue : \texttt{images/#1.png}]\\[4pt]\upshape #2}}%
+        [Capture attendue : \nolinkurl{images/#1.png}]\\[4pt]\upshape #2}}%
       }%
     }%
   }%
@@ -164,9 +180,12 @@
   \vspace*{\fill}
   \end{landscape}}
 
-\addto\captionsfrench{\renewcommand{\bibname}{Webographie}}
+\addto\captionsfrench{%
+  \renewcommand{\bibname}{Webographie}%
+  \renewcommand{\tablename}{Tableau}%
+}
 
-\captionsetup{labelfont={bf,color=emsigreen},labelsep=colon,font=small}
+\captionsetup{labelfont={bf,color=emsigreen},labelsep=colon,font=small,justification=centering}
 
 % Types de colonnes et reglages propres pour les tableaux
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
